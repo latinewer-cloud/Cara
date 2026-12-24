@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cash App</title>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+var root = document.getElementById('app');
+var KEY = 'cashapp-dark-v4';
+var AVATAR = 'https://media.base44.com/images/public/6b2884e23f33cf38cb70bdf1/509e7600a1a7d09162528bc3a0518049_generated_image.png';
+var ME = { name: 'Andrew Peninger', tag: '$andrewp', cashtag: '1567' };
+var ACCT4 = '4465';
+var BANK4 = '3886';
+var BANK_NAME = 'CHASE BANK INC.';
+
+var saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+
+var CONTACTS = [
+  { id: 'tasha', name: 'Tasha Monroe', tag: '$tasham', bg: '#9B51E0', initial: 'T', saved: 'Tasha (work)', phone: '(650) 213-7379' },
+  { id: 'elias', name: 'Elias Vance', tag: '$eliasv', bg: '#27AE96', initial: 'E', saved: 'Elias' },
+  { id: 'camille', name: 'Camille Okafor', tag: '$camilleo', bg: '#E87474', initial: 'CO', saved: 'Camille O.', phone: '(650) 213-7552' },
+  { id: 'simone', name: 'Simone Delacroix', tag: '$simoned', bg: '#00A97F', initial: 'SD', saved: 'Simone' },
+  { id: 'trevor', name: 'Trevor Nakamura', tag: '$trevorn', bg: '#5B5BF5', initial: 'TN', saved: 'Trevor' },
+  { id: 'marisol', name: 'Marisol Vega', tag: '$marisolv', bg: '#F0489B', initial: 'MV', saved: 'Marisol' },
+  { id: 'addison', name: 'Addison Gelula', tag: '$addisong', bg: '#FF6B6B', initial: 'AG', saved: 'Addison' },
+  { id: 'ana', name: 'Ana Garmendia', tag: '$anagm1', bg: '#4D79FF', initial: 'AG', saved: 'Mom' },
+  { id: 'braulio', name: 'Braulio Gonzalez', tag: '$boog359', bg: '#FF9F43', initial: 'BG', saved: 'Dad' },
+  { id: 'elsa', name: 'Elsa Quesada', tag: '$elsaq623', bg: '#9B4DFF', initial: 'EQ', saved: 'Elsa' }
+];
+function byId(id) { for (var i = 0; i < CONTACTS.length; i++) { if (CONTACTS[i].id === id) return CONTACTS[i]; } return null; }
+function contactFor(name) {
+  for (var i = 0; i < CONTACTS.length; i++) { if (CONTACTS[i].name === name) return CONTACTS[i]; }
+  var palette = ['#9B4DFF', '#2FB7A3', '#7C6BF2', '#E0646E', '#4C8FE8', '#C97BD6'];
+  var h = 0, s = String(name || '');
+  for (var j = 0; j < s.length; j++) h = (h + s.charCodeAt(j)) % palette.length;
+  return { bg: palette[h] };
+}
+
+function daysAgo(n, h, m) {
+  var d = new Date();
+  d.setDate(d.getDate() - n);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+
+var DEFAULTS = {
+  balance: 32578, savings: 12345, hidden: false, cardLocked: false, greenActive: true, badge: '2',
+  card: '4147 2201 8834 1286', avatar: AVATAR, name: 'Andrew Peninger', tag: '$andrewp',
+  btc: 89938, btcQty: 0.01277498, btcPrice: 70401.48,
+  stocks: 3788,
+  opts: {},
+  tx: [
+    { id: 1, kind: 'card', name: 'Spotify Inc.', tag: 'Cash App Pay', note: '', amount: 1199, dir: '-', group: '', at: daysAgo(1, 10, 12), status: 'canceled' },
+    { id: 2, kind: 'card', name: 'Temu', tag: 'Cash App Card', note: '', amount: 1840, dir: '-', group: '', at: daysAgo(2, 11, 2), status: 'completed' },
+    { id: 3, kind: 'payment', name: 'Tasha Monroe', tag: '$tasham', note: 'Dinner at Nopa', amount: 2450, dir: '-', group: '', at: daysAgo(3, 19, 41), status: 'completed' },
+    { id: 4, kind: 'payment', name: 'Elias Vance', tag: '$eliasv', note: 'Concert tickets', amount: 1250, dir: '-', group: '', at: daysAgo(5, 15, 24), status: 'completed' },
+    { id: 5, kind: 'added', name: 'Added money', tag: 'CHASE BANK INC. 3886', note: '', amount: 10000, dir: '+', group: '', at: daysAgo(12, 7, 2), status: 'completed' },
+    { id: 6, kind: 'card', name: 'Starbucks', tag: 'Cash App Card', note: '', amount: 675, dir: '-', group: '', at: daysAgo(30, 8, 15), status: 'completed' },
+    { id: 7, kind: 'card', name: "Trader Joe's", tag: 'Cash App Card', note: '', amount: 4218, dir: '-', group: '', at: daysAgo(2, 18, 5), status: 'completed' },
+    { id: 8, kind: 'payment', name: 'Camille Okafor', tag: '$camilleo', note: 'Rent share', amount: 65000, dir: '-', group: '', at: daysAgo(4, 9, 30), status: 'completed' },
+    { id: 9, kind: 'payment', name: 'Trevor Nakamura', tag: '$trevorn', note: 'Concert tickets', amount: 4500, dir: '+', group: '', at: daysAgo(6, 20, 15), status: 'completed' }
+  ]
+};
+var STATE_VERSION = 4;
+var state;
+if (saved && typeof saved.balance === 'number') {
+  if (saved.v !== STATE_VERSION) {
+    state = JSON.parse(JSON.stringify(DEFAULTS));
+    state.balance = saved.balance;
+    state.savings = saved.savings;
+    state.btc = saved.btc;
+    state.btcQty = saved.btcQty;
+    state.btcPrice = saved.btcPrice;
+    state.stocks = saved.stocks;
+    state.avatar = saved.avatar;
+    state.name = saved.name;
+    state.tag = saved.tag;
+    state.card = saved.card;
+    state.hidden = saved.hidden;
+    state.cardLocked = saved.cardLocked;
+    state.lockTouched = saved.lockTouched;
+    state.opts = saved.opts || {};
+    state.v = STATE_VERSION;
+  } else {
+    state = saved;
+  }
+} else {
+  state = JSON.parse(JSON.stringify(DEFAULTS));
+  state.v = STATE_VERSION;
+}
+if (!state.opts) state.opts = {};
+if (!Array.isArray(state.tx)) state.tx = JSON.parse(JSON.stringify(DEFAULTS.tx));
+function normAt(v, group) {
+  if (v) { var d = new Date(v); if (!isNaN(d.getTime())) return v; }
+  var s = String(group || '').toLowerCase();
+  var months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  var ym = s.match(/\d{4}/);
+  for (var i = 0; i < months.length; i++) {
+    if (s.indexOf(months[i]) === 0) return new Date(ym ? +ym[0] : new Date().getFullYear(), i, 1, 12, 0).toISOString();
+  }
+  return new Date().toISOString();
+}
+state.tx.forEach(function (t) {
+  if (!t.status || t.status === 'done') t.status = 'completed';
+  t.at = normAt(t.at, t.group);
+});
+if (typeof state.hidden !== 'boolean') state.hidden = false;
+if (typeof state.greenActive !== 'boolean') state.greenActive = true;
+if (!state.lockTouched) state.cardLocked = false;
+if (!state.card || state.card === '4147 2201 8834 7483') state.card = DEFAULTS.card;
+if (typeof state.avatar !== 'string') state.avatar = '';
+if (!state.name) state.name = DEFAULTS.name;
+if (!state.tag) state.tag = DEFAULTS.tag;
+if (!state.names || typeof state.names !== 'object') state.names = {};
+if (!Array.isArray(state.incoming)) {
+  var reqNow = new Date();
+  state.incoming = [{ id: 'req-1', name: 'Tasha Monroe', tag: '$tasham', amount: 3750, note: 'Concert tickets', at: new Date(reqNow.getTime() - 23 * 60000).toISOString() }];
+}
+state.incoming.forEach(function (r) { r.at = normAt(r.at); });
+if (saved && saved.v !== STATE_VERSION) save();
+// Nothing in the history can sit in the future: a timestamp ahead of the clock reads as fake.
+function clampFuture(list, step) {
+  var now = Date.now();
+  list.forEach(function (t, i) {
+    var d = new Date(t.at);
+    if (!isNaN(d.getTime()) && d.getTime() > now) t.at = new Date(now - (i + 1) * step * 60000).toISOString();
+  });
+}
+clampFuture(state.tx, 11);
+clampFuture(state.incoming, 17);
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+var SB = 'stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+var I = {
+  smile: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><circle cx="8.6" cy="9.8" r=".95" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.8" r=".95" fill="currentColor" stroke="none"/><path d="M8 14c1.1 1.6 2.4 2.4 4 2.4s2.9-.8 4-2.4"/></svg>',
+  radar: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><path d="M7.9 16.1a5.8 5.8 0 0 1 0-8.2M16.1 7.9a5.8 5.8 0 0 1 0 8.2"/><path d="M5.1 18.9a9.8 9.8 0 0 1 0-13.8M18.9 5.1a9.8 9.8 0 0 1 0 13.8"/></svg>',
+  mic: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0M12 18v3.2"/></svg>',
+  search: '<svg width="23" height="23" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.1"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.3 4.3"/></svg>',
+  card: '<svg width="24" height="24" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><rect x="2.6" y="5.2" width="18.8" height="13.6" rx="4.2"/><path d="M6.6 12h2.6"/></svg>',
+  dollar: '<svg width="24" height="24" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M16.4 7.6c-.8-1.4-2.5-2.3-4.4-2.3-2.3 0-4 1.2-4 3 0 4.1 8 2.3 8 6.2 0 1.8-1.8 3.1-4.2 3.1-2 0-3.7-.9-4.5-2.4M12 3.8v16.4"/></svg>',
+  clock: '<svg width="24" height="24" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3 2"/></svg>',
+  qr: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="2"><rect x="3.4" y="3.4" width="7" height="7" rx="1.8"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.8"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.8"/><path d="M14 14h2.6v2.6H14zM18.6 18.6H21V21M14 20.6h2.6"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.2"><path d="M19 12H5.5M11.5 5.5 5 12l6.5 6.5"/></svg>',
+  x: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  chev: '<svg width="17" height="17" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.4"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>',
+  chevSm: '<svg width="14" height="14" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.6"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>',
+  check: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.4"><path d="m5.5 12.6 4.3 4.3 8.7-9.5"/></svg>',
+  checkW: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.6 4.3 4.3 8.7-9.5"/></svg>',
+  person: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="12" cy="8.4" r="3.5"/><path d="M4.8 20c1-3.4 3.7-5.2 7.2-5.2s6.2 1.8 7.2 5.2"/></svg>',
+  info: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.5"/><circle cx="12" cy="7.9" r=".95" fill="currentColor" stroke="none"/></svg>',
+  lines: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M4 7.6h8.4M4 12h8.4M4 16.4h6"/><path d="M17.4 7.6h2.6M17.4 12h2.6M17.4 16.4h2.6"/></svg>',
+  copy: '<svg width="20" height="20" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 5.5H7a2 2 0 0 0-2 2v8"/></svg>',
+  doc: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><rect x="5" y="3.6" width="14" height="16.8" rx="2.4"/><path d="M8.6 8.4h6.8M8.6 12h6.8M8.6 15.6h4"/></svg>',
+  history: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M4.6 8.4h3.6V4.8"/><path d="M4.9 8.2a8.2 8.2 0 1 1-1 6"/><path d="M12 8v4.2l2.8 1.8"/></svg>',
+  block: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><circle cx="12" cy="12" r="8.4"/><path d="m6.2 17.8 11.6-11.6"/></svg>',
+  refund: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M9.5 6 5 10.5 9.5 15"/><path d="M5 10.5h9a5.5 5.5 0 0 1 0 11h-2"/></svg>',
+  support: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><rect x="3.2" y="5.4" width="17.6" height="11.4" rx="2.6"/><path d="M7.6 10.2h.01M12 10.2h.01M16.4 10.2h.01"/><path d="M9 16.8v3.6l3-3.6"/></svg>',
+  report: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5"/><circle cx="12" cy="16.2" r=".95" fill="currentColor" stroke="none"/></svg>',
+  tag: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M11.6 3.4H20v8.4l-8.6 8.6a1.8 1.8 0 0 1-2.6 0l-5.8-5.8a1.8 1.8 0 0 1 0-2.6z"/><circle cx="16.2" cy="7.8" r="1.2" fill="currentColor" stroke="none"/></svg>',
+  roundup: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M7 19V5M7 5 4 8.4M7 5l3 3.4"/><path d="M13 5h7v14h-7"/></svg>',
+  shield: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M12 3.4 19.4 6v6c0 4.2-3 7.6-7.4 9-4.4-1.4-7.4-4.8-7.4-9V6z"/><path d="m9 12 2.2 2.2 4-4.4"/></svg>',
+  bank: '<svg width="16" height="16" viewBox="0 0 24 24" ' + SB + ' stroke-width="2"><path d="M3.6 9.6 12 4.4l8.4 5.2M5.4 10.4v7.2M10 10.4v7.2M14 10.4v7.2M18.6 10.4v7.2M3.6 19.6h16.8"/></svg>',
+  bankNav: '<svg width="23" height="23" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M3.6 9.6 12 4.4l8.4 5.2M5.4 10.4v7.2M10 10.4v7.2M14 10.4v7.2M18.6 10.4v7.2M3.6 19.6h16.8"/></svg>',
+  gift: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><rect x="3.6" y="8.6" width="16.8" height="11.4" rx="2"/><path d="M2.8 8.6h18.4V5.4H2.8zM12 5.4v14.6"/><path d="M12 5.4S10.6 2.6 8.6 2.6a1.9 1.9 0 0 0 0 3.8zM12 5.4s1.4-2.8 3.4-2.8a1.9 1.9 0 0 1 0 3.8z"/></svg>',
+  chart: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.1"><path d="M4 16.4 9 11l3.4 3 7-7.4"/><path d="M15.4 6.6h4v4"/></svg>',
+  swap: '<svg width="20" height="20" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.1"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>',
+  pool: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><circle cx="9" cy="9.4" r="3.1"/><circle cx="15.6" cy="9.4" r="2.6"/><path d="M3.6 19c.8-3 2.9-4.6 5.4-4.6s4.6 1.6 5.4 4.6"/><path d="M15.4 14.6c2.3.2 4 1.7 4.8 4.4"/></svg>',
+  lock: '<svg width="14" height="14" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.2"><rect x="5" y="10.4" width="14" height="9.6" rx="2.6"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/></svg>',
+  eyeOff: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M4 12s3.4-6.2 8-6.2c1.3 0 2.5.4 3.6 1M20 12s-3.4 6.2-8 6.2c-1.3 0-2.5-.4-3.6-1"/><path d="m4.6 4.6 14.8 14.8"/></svg>',
+  eye: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  backspace: '<svg width="28" height="28" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M9.6 5.4h9.2a1.6 1.6 0 0 1 1.6 1.6v10a1.6 1.6 0 0 1-1.6 1.6H9.6L3.8 12z"/><path d="m12.6 9.4 5 5.2M17.6 9.4l-5 5.2"/></svg>',
+  plus: '<svg width="20" height="20" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',
+  arrowUp: '<svg width="20" height="20" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.1"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+  arrowDown: '<svg width="20" height="20" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.1"><path d="M17 7 7 17M15 17H7V9"/></svg>',
+  coffee: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M4.6 8h12v6.2a4.4 4.4 0 0 1-4.4 4.4H9a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.4h1.8a2.4 2.4 0 0 1 0 4.8h-1.8"/><path d="M6 4.4v1.4M10 3.6v2.2M14 4.4v1.4"/></svg>',
+  camera: '<svg width="17" height="17" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M3.6 8.6h3.2l1.6-2.2h7.2l1.6 2.2h3.2v10.2H3.6z"/><circle cx="12" cy="13.4" r="3.2"/></svg>',
+  sparkle: '<svg width="17" height="17" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M12 3.6l1.7 4.4 4.4 1.7-4.4 1.7L12 15.8l-1.7-4.4L5.9 9.7l4.4-1.7z"/><path d="M18.4 15.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
+  chevDown: '<svg width="16" height="16" viewBox="0 0 24 24" ' + SB + ' stroke-width="2.4"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>',
+  xSm: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.4" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.6" cy="12" r="1.9"/></svg>',
+  chevL: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 9 12l5.5 6"/></svg>',
+  home: '<svg width="23" height="23" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M4 10.6 12 4l8 6.6V20a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 20z"/><path d="M9.6 21.4v-6.2h4.8v6.2"/></svg>',
+  flash: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M13.4 2.6 6 13.4h5.2L10.6 21.4 18 10.6h-5.2z"/></svg>',
+  phone: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg>',
+  family: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="8.4" cy="9" r="2.8"/><circle cx="16.4" cy="9.8" r="2.2"/><path d="M3.4 19c.7-2.8 2.6-4.3 5-4.3s4.3 1.5 5 4.3"/><path d="M15.6 14.9c2 .3 3.4 1.7 4 4.1"/></svg>',
+  link: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><path d="M10.4 13.6a3.6 3.6 0 0 0 5.1 0l2.6-2.6a3.6 3.6 0 0 0-5.1-5.1l-1.3 1.3"/><path d="M13.6 10.4a3.6 3.6 0 0 0-5.1 0l-2.6 2.6a3.6 3.6 0 0 0 5.1 5.1l1.3-1.3"/></svg>',
+  nfc: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.4 8.6a8 8 0 0 1 0 6.8"/><path d="M10 7a11 11 0 0 1 0 10"/><path d="M13.6 5.4a14 14 0 0 1 0 13.2"/></svg>',
+  heart: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.8"><path d="M12 20.2S4.8 15.8 4.8 10.6A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 7.2 2.8c0 5.2-7.2 9.6-7.2 9.6z"/></svg>',
+  plusCircle: '<svg width="22" height="22" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="12" cy="12" r="8.8"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>',
+  pin: '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><circle cx="6.4" cy="6.4" r="1.7"/><circle cx="12" cy="6.4" r="1.7"/><circle cx="17.6" cy="6.4" r="1.7"/><circle cx="6.4" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="17.6" cy="12" r="1.7"/><circle cx="6.4" cy="17.6" r="1.7"/><circle cx="12" cy="17.6" r="1.7"/><circle cx="17.6" cy="17.6" r="1.7"/></svg>',
+  help: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><circle cx="12" cy="12" r="8.8"/><path d="M9.5 9.6a2.6 2.6 0 1 1 3.7 2.3c-.8.4-1.2.9-1.2 1.8"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>',
+  design: '<svg width="21" height="21" viewBox="0 0 24 24" ' + SB + ' stroke-width="1.9"><rect x="2.6" y="5.2" width="18.8" height="13.6" rx="3.6"/><path d="M6.6 12h4.6"/><circle cx="16.4" cy="12" r="1.7"/></svg>'
+};
+
+// Cash App's loader: a ring of dots that rolls while something is being fetched.
+function rollHtml(size) {
+  var dots = '', i;
+  for (i = 0; i < 8; i++) {
+    dots += '<i style="transform:rotate(' + (i * 45) + 'deg);animation-delay:' + (-0.125 * (7 - i)).toFixed(3) + 's"></i>';
+  }
+  return '<span class="roll"' + (size ? ' style="--rs:' + size + 'px"' : '') + '>' + dots + '</span>';
+}
+
+function fmt(c) { var n = Math.abs(c) / 100; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function compact(c) {
+  var n = Math.abs(c) / 100;
+  if (n >= 1000) { var k = n / 1000; return '$' + (k >= 10 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, '')) + 'K'; }
+  return '$' + Math.round(n);
+}
+function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+function dayLabel(at) {
+  var d = new Date(at), n = new Date();
+  if (isNaN(d.getTime())) return '';
+  if (d.toDateString() === n.toDateString()) return 'Today';
+  var y = new Date(n.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function money(c) { var n = Math.abs(c) / 100; return '$' + (n % 1 === 0 ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+function relLabel(at) {
+  var d = new Date(at), now = new Date();
+  if (isNaN(d.getTime())) return '';
+  var mins = Math.floor((now - d) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return mins + 'm ago';
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  var y = new Date(now.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+function initials(n) { var p = String(n || '').trim().split(/\s+/).filter(Boolean); if (!p.length) return '?'; if (p.length === 1) return p[0].slice(0, 2).toUpperCase(); return (p[0].charAt(0) + p[p.length - 1].charAt(0)).toUpperCase(); }
+function shortName(n) {
+  var p = String(n || '').trim().split(/\s+/);
+  if (!p[0]) return '';
+  if (p.length < 2) return p[0];
+  return p[0] + ' ' + p[p.length - 1].charAt(0).toUpperCase() + '.';
+}
+function findTx(id) { for (var i = 0; i < state.tx.length; i++) { if (state.tx[i].id === id) return state.tx[i]; } return null; }
+function txNo(t) { return '#' + String(t.id).toString(36).toUpperCase().slice(-7).padStart(7, '0'); }
+function fmtDate(at) { var d = new Date(at); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function fmtTime(at) { var d = new Date(at); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function nowISO() { return new Date().toISOString(); }
+
+var ui = { screen: 'money', prev: 'money', sub: null, sheet: null, payInput: '', payMode: 'pay', payErr: '', contactId: null, note: '', selAmount: null, custom: false, customVal: '', search: '', searchOpen: false, asset: 'BTC', tf: '1D', nameDraft: '', nameLoading: false, preContact: null, push: [], pushTimer: null, source: 'balance', reasonDraft: '', searching: false, face: null, recipients: [], cardReveal: false, qrTab: 'scan', qrModal: false, torch: false, loading: false, add: null, addPreset: null, faceAdd: null, payLoading: false };
+var sheetAnim = false;
+var faceTimer = null;
+
+function avatarFace(size) {
+  if (state.avatar) return '<img src="' + state.avatar + '" alt="">';
+  var fs = size ? Math.round(size * 0.44) : 19;
+  return '<span class="av-init" style="font-size:' + fs + 'px">' + esc(initials(state.name).charAt(0)) + '</span>';
+}
+function avatar(size) {
+  return '<button class="av press" data-act="profile" aria-label="Profile"' + (size ? ' style="width:' + size + 'px;height:' + size + 'px;flex:0 0 ' + size + 'px"' : '') + '>' + avatarFace(size) + '</button>';
+}
+
+function topBar(o) {
+  o = o || {};
+  return '<div class="topbar">' +
+    '<div class="topbar-l">' + (o.left || '') + '</div>' +
+    '<div class="topbar-c">' + (o.center || '') + '</div>' +
+    '<div class="topbar-r">' + (o.right || '') + '</div>' +
+    '</div>';
+}
+
+function backBtn() { return '<button class="cbtn press" data-act="back" aria-label="Back">' + I.back + '</button>'; }
+
+function nav(active) {
+  var bal = state.hidden ? '••' : compact(state.balance);
+  return '<div class="nav' + (active === 'pay' ? ' nav-green' : '') + '">' +
+    '<div class="nav-inner">' +
+      '<button class="bal press' + (active === 'money' ? ' on' : '') + '" data-act="nav" data-nav="money" aria-label="Money">' + bal + '</button>' +
+      '<button class="dollar press' + (active === 'pay' ? ' on' : '') + '" data-act="nav" data-nav="pay" aria-label="Pay">' + I.dollar + '</button>' +
+      '<button class="press' + (active === 'activity' ? ' on' : '') + '" data-act="nav" data-nav="activity" aria-label="Activity">' + I.clock + '</button>' +
+    '</div>' +
+    '</div>';
+}
+
+function lnav() { return nav('activity'); }
+
+function spark(color, down) {
+  var d = down
+    ? 'M2 12 14 9 22 13 32 8 42 14 52 11 62 18 72 15 82 24 92 21 102 28'
+    : 'M2 28 12 24 22 27 32 18 42 21 52 12 62 16 72 8 82 11 92 4 102 7';
+  return '<svg class="spark" viewBox="0 0 104 32" fill="none"><path d="' + d + '" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+/* ===================== MONEY ===================== */
+function moneyScreen() {
+  var bal = state.hidden ? '••••' : fmt(state.balance);
+  var gs = greenStatus();
+  return '<div class="screen mny">' +
+    '<div class="mny-top">' +
+      '<button class="cbtn frosted press" data-act="profile" aria-label="Profile">' + I.smile + '</button>' +
+      '<div class="mny-acts">' +
+        '<button class="cbtn frosted press" data-act="nav" data-nav="discover" aria-label="Search">' + I.search + '</button>' +
+        avatar() +
+      '</div>' +
+    '</div>' +
+    '<div class="mny-scroll">' +
+      '<button class="mny-card press" data-act="nav" data-nav="card" aria-label="Cash Card">' +
+        '<span class="mny-cardpill">' + I.card + '•• ' + esc(state.card.slice(-4)) + '</span>' +
+      '</button>' +
+      '<div class="mny-sheet">' +
+        '<div class="mny-bal">' +
+          '<button class="mny-bllbl press" data-act="nav" data-nav="activity">Cash balance •• ' + ACCT4 + I.chevSm + '</button>' +
+          '<button class="eyebtn press" data-act="eye" aria-label="Hide balance">' + (state.hidden ? I.eye : I.eyeOff) + '</button>' +
+        '</div>' +
+        '<div class="mny-amt' + (state.hidden ? ' dots' : (bal.length > 9 ? ' sm' : '')) + '">' + bal + '</div>' +
+        '<div class="mny-duo">' +
+          '<button class="mny-btn strong press" data-act="sheet" data-sheet="addMoney">Add money</button>' +
+          '<button class="mny-btn ghost press" data-act="sheet" data-sheet="withdraw">Withdraw</button>' +
+        '</div>' +
+        '<button class="mny-green press" data-act="nav" data-nav="green">' +
+          '<span class="mny-green-row">' +
+            '<span class="g1"><span class="gdot"></span>Green status</span>' +
+            '<span class="g2">$30.15 to renew</span>' +
+          '</span>' +
+          '<span class="mny-gbar"><i></i></span>' +
+        '</button>' +
+        '<button class="cd press" data-act="nav" data-nav="savings"><div class="rowcard"><div class="grow"><div class="lbl">Savings</div><div class="big">' + (state.hidden ? '••••' : fmt(state.savings)) + '</div><div class="sub">4.5% interest</div></div><span class="ring">$</span></div></button>' +
+        '<button class="cd press" data-act="goto" data-sub="bitcoin"><div class="rowcard"><div class="grow"><div class="lbl">Bitcoin</div><div class="big">' + (state.hidden ? '••••' : fmt(state.btc)) + '</div><div class="chg">↑ 2.34%</div></div>' + spark('#00D632', false) + '</div></button>' +
+        '<div class="mny-h2">More for you</div>' +
+        '<button class="mny-pay press" data-act="sheet" data-sheet="paychecks">' +
+          '<span class="mny-pay-ic">' + I.bank + '</span>' +
+          '<span class="mny-pay-tx"><span class="mny-pay-t">Paychecks</span><span class="mny-pay-s">Get paid faster</span></span>' +
+          '<span class="mny-pay-cta">Start</span>' +
+        '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bfade bfade-mny"></div>' +
+    nav('money') +
+    '</div>';
+}
+
+/* ===================== CARDS & TAGS ===================== */
+var CT_ART = 'https://media.base44.com/images/public/6b2b4b374167b2f597e23be8/415a87074543c0b10f1fd0ddac7f4029_generated_image.png';
+
+function ctRow(icon, t, s, attrs) {
+  return '<button class="ct-row press" ' + attrs + '>' +
+    '<span class="ct-ic">' + icon + '</span>' +
+    '<span class="ct-tx"><span class="ct-t">' + t + '</span><span class="ct-s">' + s + '</span></span>' +
+    '<span class="ct-start">Start</span>' +
+    '</button>';
+}
+
+function cardsTagsScreen() {
+  return '<div class="screen ct">' +
+    '<div class="ct-top"><button class="cbtn press" data-act="nav" data-nav="money" aria-label="Back">' + I.back + '</button></div>' +
+    '<div class="ct-h"><div class="ct-title">Cards &amp; Tags</div><div class="ct-sub">Order a new card or Tag</div></div>' +
+    '<div class="ct-hero"><img src="' + CT_ART + '" alt=""></div>' +
+    '<div class="ct-scroll">' +
+      ctRow(I.phone, 'Cash App Mobile', 'Bring your number and get 1 month free', 'data-act="sheet" data-sheet="mobile"') +
+      ctRow(I.chart, 'Stocks', 'Invest with $1', 'data-act="goto" data-sub="stocks"') +
+      ctRow(I.pool, 'Pools', 'Collect money with anyone', 'data-act="sheet" data-sheet="pools"') +
+      ctRow(I.dollar, 'Savings', 'Up to 3.75% interest', 'data-act="sheet" data-sheet="savings"') +
+      ctRow(I.family, 'Family', 'Custom cards for your kids', 'data-act="sheet" data-sheet="family"') +
+      ctRow('<span style="font-size:18px;font-weight:800">₿</span>', 'Bitcoin', 'Buy, sell, and send bitcoin', 'data-act="goto" data-sub="bitcoin"') +
+      ctRow(I.gift, 'Earnings', '$0.00 this month', 'data-act="sheet" data-sheet="earnings"') +
+      ctRow(I.doc, 'Taxes', 'File your return with Cash App Taxes', 'data-act="sheet" data-sheet="taxes"') +
+    '</div>' +
+    nav('money') +
+    '</div>';
+}
+
+/* ===================== QR ===================== */
+function qrGlyph() {
+  var n = 9, cells = '', seed = 0, i, j, s = String(state.tag || 'cash');
+  for (i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) % 9973;
+  for (j = 0; j < n; j++) {
+    for (i = 0; i < n; i++) {
+      var corner = (i < 3 && j < 3) || (i > n - 4 && j < 3) || (i < 3 && j > n - 4);
+      if (corner) continue;
+      if ((i * 7 + j * 13 + seed) % 11 < 5) cells += '<rect x="' + i + '" y="' + j + '" width="1" height="1"/>';
+    }
+  }
+  return '<svg viewBox="-1 -1 11 11" fill="currentColor" shape-rendering="crispEdges">' + cells +
+    '<rect x="0.5" y="0.5" width="2" height="2" fill="none" stroke="currentColor" stroke-width=".9"/>' +
+    '<rect x="6.5" y="0.5" width="2" height="2" fill="none" stroke="currentColor" stroke-width=".9"/>' +
+    '<rect x="0.5" y="6.5" width="2" height="2" fill="none" stroke="currentColor" stroke-width=".9"/>' +
+    '</svg>';
+}
+
+function qrScreen() {
+  var scan = ui.qrTab !== 'code';
+  return '<div class="screen qrs">' +
+    '<div class="qrs-top">' +
+      '<button class="cbtn press" data-act="closeQr" aria-label="Close">' + I.x + '</button>' +
+      '<button class="cbtn press" data-act="torch" aria-label="Flashlight">' + I.flash + '</button>' +
+    '</div>' +
+    '<div class="qrs-seg">' +
+      '<button class="' + (scan ? 'on' : '') + '" data-act="qrtab" data-v="scan">Scan</button>' +
+      '<button class="' + (scan ? '' : 'on') + '" data-act="qrtab" data-v="code">My Code</button>' +
+    '</div>' +
+    (scan
+      ? '<div class="qrs-body">' +
+          '<button class="qrs-frame press" data-act="scanCam" aria-label="Scan">' + I.qr + '</button>' +
+          '<div class="qrs-title">Scan QR code to pay</div>' +
+          '<div class="qrs-sub">Position the QR code in view to activate</div>' +
+        '</div>'
+      : '<div class="qrs-body">' +
+          '<div class="qrs-code">' + qrGlyph() + '</div>' +
+          '<div class="qrs-tag">' + esc(state.tag) + '</div>' +
+          '<div class="qrs-sub">Have someone scan this to pay you</div>' +
+        '</div>') +
+    (ui.qrModal ? '<div class="modal"><div class="modal-box">' +
+      '<div class="modal-t">Camera Unavailable</div>' +
+      '<div class="modal-s">Please allow Cash to access your camera to scan Cash Codes.</div>' +
+      '<div class="modal-btns"><button data-act="qrSettings">Settings</button><button data-act="qrCancel">Cancel</button></div>' +
+      '</div></div>' : '') +
+    '</div>';
+}
+
+/* The card: plain black, QR glyph top right, name bottom left, VISA bottom right. */
+function cardHtml(locked) {
+  return '<div class="cc' + (locked ? ' locked' : '') + '">' +
+    '<span class="cc-qr">' + I.qr + '</span>' +
+    '<div class="cc-bot"><span class="cc-name">' + esc(state.name) + '</span><span class="visa">VISA</span></div>' +
+    (locked ? '<div class="cc-lock"><span>' + I.lock + ' Card locked</span></div>' : '') +
+    '</div>';
+}
+
+/* Swipe down on the balance: the card shows above the balance sheet. */
+function cardRevealHtml() {
+  var bal = state.hidden ? '••••' : fmt(state.balance);
+  return '<div class="crdreveal" data-act="closeCardReveal">' +
+    '<div class="crdreveal-hero">' +
+      '<button class="ccs-card press" data-act="nav" data-nav="card" aria-label="Cash Card">' +
+        '<span class="ccs-pill"><i class="ccs-chip"></i><span>•• ' + esc(state.card.slice(-4)) + '</span></span>' +
+        '<span class="ccs-tag">' + esc(state.tag) + '</span>' +
+      '</button>' +
+    '</div>' +
+    '<div class="crdreveal-sheet">' +
+      '<div class="ccs-balrow">' +
+        '<button class="mny-bllbl press" data-act="nav" data-nav="activity">Cash balance' + I.chevSm + '</button>' +
+        '<button class="eyebtn press" data-act="eye" aria-label="Hide balance">' + (state.hidden ? I.eye : I.eyeOff) + '</button>' +
+      '</div>' +
+      '<div class="ccs-amt' + (state.hidden ? ' dots' : (bal.length > 9 ? ' sm' : '')) + '">' + bal + '</div>' +
+      '<div class="ccs-duo">' +
+        '<button class="mny-btn strong press" data-act="sheet" data-sheet="addMoney">Add money</button>' +
+        '<button class="mny-btn press" data-act="sheet" data-sheet="withdraw">Withdraw</button>' +
+      '</div>' +
+    '</div>' +
+    '</div>';
+}
+
+/* ===================== CARD ===================== */
+function cardScreen() {
+  var locked = !!state.cardLocked;
+  return '<div class="screen ccs">' +
+    '<div class="ccs-top">' +
+      '<span class="ccs-title">Cash Card</span>' +
+      '<button class="ccs-fav press" data-act="favCard" aria-label="Favorite">' + I.heart + '</button>' +
+    '</div>' +
+    '<div class="ccs-scroll">' +
+      '<button class="ccs-card press" data-act="copyCard" aria-label="Card number">' +
+        '<span class="ccs-nfc">' + I.qr + '</span>' +
+        '<span class="ccs-name">' + esc(state.name) + '</span>' +
+        '<span class="ccs-visa">VISA</span>' +
+        (locked ? '<span class="ccs-locked"><span>' + I.lock + ' Card locked</span></span>' : '') +
+      '</button>' +
+      '<button class="ccs-boost press" data-act="sheet" data-sheet="offers">' +
+        '<span class="ccs-mc"><i></i><i></i></span>' +
+        '<span class="ccs-btx"><span class="t">Explore Boosts</span><span class="s">Instant savings</span></span>' +
+        '<span class="ccs-c">' + I.chev + '</span>' +
+      '</button>' +
+      '<div class="ccs-list">' +
+        '<button class="ccs-row press" data-act="addApplePay"><span class="ccs-ic">' + I.plusCircle + '</span><span class="ccs-rt">Add Card to Apple Pay</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="ccs-row press" data-act="roundUps"><span class="ccs-ic">' + I.roundup + '</span><span class="ccs-rt">Round Ups</span><span class="ccs-rv">Off</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="ccs-row press" data-act="lockCard"><span class="ccs-ic">' + I.lock + '</span><span class="ccs-rt">Lock Card</span><span class="ccs-sw' + (locked ? ' on' : '') + '"><i></i></span></button>' +
+        '<button class="ccs-row press" data-act="findAtm"><span class="ccs-ic">' + I.bank + '</span><span class="ccs-rt">Find an ATM</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="ccs-row press" data-act="sheet" data-sheet="pin"><span class="ccs-ic">' + I.pin + '</span><span class="ccs-rt">Change PIN</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="ccs-row press" data-act="sheet" data-sheet="support"><span class="ccs-ic">' + I.help + '</span><span class="ccs-rt">Cash Card Support</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="ccs-row press" data-act="nav" data-nav="cardsTags"><span class="ccs-ic">' + I.design + '</span><span class="ccs-rt">Design a New Card</span><span class="ccs-c">' + I.chev + '</span></button>' +
+      '</div>' +
+    '</div>' +
+    nav('card') +
+    '</div>';
+}
+
+function savingsScreen() {
+  var bal = state.hidden ? '••••' : fmt(state.savings);
+  var goal = 1000000;
+  var pct = Math.max(0, Math.min(100, Math.round(state.savings / goal * 100)));
+  return '<div class="screen sav">' +
+    '<div class="sav-top">' + backBtn() + '</div>' +
+    '<div class="sav-scroll">' +
+      '<div class="sav-title">Savings</div>' +
+      '<div class="sav-amt' + (state.hidden ? ' dots' : (bal.length > 9 ? ' sm' : '')) + '">' + bal + '</div>' +
+      '<div class="sav-sub">3.75% APY · interest paid monthly</div>' +
+      '<div class="sav-duo">' +
+        '<button class="sav-pill press" data-act="sheet" data-sheet="savAdd">Add money</button>' +
+        '<button class="sav-pill press" data-act="sheet" data-sheet="savWithdraw">Withdraw</button>' +
+      '</div>' +
+      '<div class="sav-card">' +
+        '<div class="sav-lbl">Savings goal</div>' +
+        '<div class="sav-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="sav-sub" style="margin-top:8px">' + (state.hidden ? '••••' : fmt(state.savings)) + ' of ' + fmt(goal) + '</div>' +
+      '</div>' +
+      '<div class="sav-list">' +
+        '<button class="sav-row press" data-act="roundUps"><span class="sav-rt">Round Ups</span><span class="sav-rv">Off</span><span class="ccs-c">' + I.chev + '</span></button>' +
+        '<button class="sav-row press" data-act="sheet" data-sheet="savAdd"><span class="sav-rt">Add money automatically</span><span class="ccs-c">' + I.chev + '</span></button>' +
+      '</div>' +
+      '<div class="sav-fine">Savings are held with our bank partner and are FDIC insured up to $250,000. Interest is paid monthly.</div>' +
+    '</div>' + '</div>';
+}
+
+function greenStatus() {
+  var now = new Date();
+  var start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  var spent = 0;
+  (state.tx || []).forEach(function (t) {
+    if (t.kind === 'card' && t.dir === '-' && t.status !== 'canceled' && t.status !== 'failed' && new Date(t.at).getTime() >= start) spent += Math.abs(t.amount || 0);
+  });
+  var goal = 50000;
+  var active = state.greenActive !== false || spent >= goal;
+  return { spent: spent, goal: goal, remaining: active ? 0 : Math.max(0, goal - spent), active: active, pct: active ? 100 : Math.min(100, Math.round(spent / goal * 100)) };
+}
+
+function greenScreen() {
+  var gs = greenStatus();
+  var checkDone = '<span class="grn-check done">' + I.check + '</span>';
+  var checkPct = '<span class="grn-check pending">' + gs.pct + '%</span>';
+  var directDone = !!state.bank_name;
+  var directCheck = directDone ? checkDone : '<span class="grn-check pending">' + I.plus + '</span>';
+  var goodCheck = state.cardLocked ? '<span class="grn-check pending">!</span>' : checkDone;
+  function benefit(icon, title, sub) {
+    return '<div class="grn-row"><span class="grn-ic">' + icon + '</span><span class="grn-tx"><span class="grn-t">' + title + '</span><span class="grn-s">' + sub + '</span></span></div>';
+  }
+  return '<div class="screen grn">' +
+    topBar({ left: backBtn(), center: '<span class="topttl">Green status</span>' }) +
+    '<div class="grn-scroll">' +
+      '<div class="grn-hero">' +
+        '<div class="grn-icon">' + I.shield + '</div>' +
+        '<div class="grn-title">' + (gs.active ? 'You have Green status' : 'Green status') + '</div>' +
+        '<div class="grn-sub">' + (gs.active ? 'Active' : 'In progress') + '</div>' +
+        '<div class="grn-bar"><i style="width:' + gs.pct + '%"></i></div>' +
+        '<div class="grn-prog">' + (gs.active ? 'You unlocked Green status this month' : fmt(gs.remaining) + ' more to spend this month') + '</div>' +
+      '</div>' +
+      '<div class="grn-h">Your benefits</div>' +
+      '<div class="grn-list">' +
+        benefit(I.dollar, 'Savings interest', 'Up to 3.75% APY, paid monthly') +
+        benefit(I.shield, 'Overdraft coverage', 'Up to $200 with no fees or interest') +
+        benefit(I.bank, 'ATM withdrawals', 'Free at in-network ATMs') +
+        benefit(I.chart, 'Borrow limits', 'Access to higher limits') +
+      '</div>' +
+      '<div class="grn-h">' + (gs.active ? 'Your Green status' : 'How to get Green status') + '</div>' +
+      '<div class="grn-list">' +
+        '<div class="grn-row"><span class="grn-ic">' + I.card + '</span><span class="grn-tx"><span class="grn-t">Spend $500 with your Cash Card</span><span class="grn-s">' + (gs.active ? 'Active this month' : fmt(gs.spent) + ' of ' + fmt(gs.goal) + ' spent this month') + '</span></span>' + (gs.active ? checkDone : checkPct) + '</div>' +
+        '<button class="grn-row press" data-act="sheet" data-sheet="paychecks"><span class="grn-ic">' + I.bank + '</span><span class="grn-tx"><span class="grn-t">Set up direct deposit</span><span class="grn-s">' + (directDone ? 'Bank account linked' : 'Get your paycheck up to 2 days early') + '</span></span>' + directCheck + '</button>' +
+        '<div class="grn-row"><span class="grn-ic">' + I.lock + '</span><span class="grn-tx"><span class="grn-t">Keep your account in good standing</span><span class="grn-s">' + (state.cardLocked ? 'Unlock your Cash Card to continue' : 'No locked card or negative balance') + '</span></span>' + goodCheck + '</div>' +
+      '</div>' +
+      '<div class="grn-fine">Green status benefits are subject to eligibility. Monthly spending is based on completed Cash App Card purchases.</div>' +
+    '</div>' +
+    '</div>';
+}
+
+/* ===================== PAY ===================== */
+function payDisplay() {
+  var s = ui.payInput;
+  if (!s) return '$0';
+  var parts = s.split('.');
+  var whole = Number(parts[0] || '0').toLocaleString('en-US');
+  return '$' + whole + (s.indexOf('.') >= 0 ? '.' + (parts[1] || '') : '');
+}
+function amountCents() { if (!ui.payInput) return 0; var v = parseFloat(ui.payInput); return isFinite(v) ? Math.round(v * 100) : 0; }
+
+/*__PAY_FLOW__*/
+
+/* ===================== DISCOVER ===================== */
+var OFFERS = [
+  { name: 'Temu', sub: '15% off', bg: '#F5601A', label: 'TEMU', size: 10 },
+  { name: 'Crocs', sub: '10% off', bg: '#FFFFFF', label: 'crocs', color: '#111', size: 11 },
+  { name: 'Starbucks', sub: '5% off', bg: '#00704A', icon: 'coffee' },
+  { name: 'eBay', sub: '4% off', bg: '#0064D2', label: 'ebay', size: 13 }
+];
+function discoverScreen() {
+  return '<div class="screen srch">' +
+    '<div class="srch-top">' +
+      '<button class="cbtn press" data-act="nav" data-nav="money" aria-label="Close">' + I.x + '</button>' +
+      avatar() +
+    '</div>' +
+    '<div class="srch-field">' + I.search +
+      '<input id="searchInput" class="srch-in" placeholder="Search" autocomplete="off" value="' + esc(ui.search) + '">' +
+    '</div>' +
+    '<div id="srchResults" style="display:contents">' + discoverResultsHtml() + '</div>' +
+    '</div>';
+}
+
+function discoverResultsHtml() {
+  var q = (ui.search || '').toLowerCase();
+  var people = CONTACTS.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0 || c.tag.toLowerCase().indexOf(q) >= 0; });
+  var offers = OFFERS.filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; });
+  var tag = tagFromQuery(ui.search || '');
+  var tagHtml = '';
+  if (tag) {
+    var tstate = (ui.found && ui.found.tag === tag && ui.found.status === 'ok') ? 'ok' : ((ui.searching || !ui.found) ? 'searching' : 'fail');
+    tagHtml = tagRow(tag, tstate, ui.found);
+  }
+  var peopleRows = tagHtml + people.map(function (c) {
+    return '<button class="pk-row press" data-act="pick" data-id="' + esc(c.id) + '">' +
+      '<span class="pk-av" style="background:' + (c.bg || '#00D632') + '">' + esc(initials(c.name)) + '</span>' +
+      '<span class="pk-tx"><span class="pk-n">' + esc(c.name) + '</span><span class="pk-s">' + esc(c.tag) + '</span>' +
+      (c.saved ? '<span class="pk-c">In your contacts as ' + esc(c.saved) + '</span>' : '') +
+      '</span><span class="chev">' + I.chev + '</span></button>';
+  }).join('');
+  var offerRows = offers.map(function (o) {
+    var inner = o.icon ? I[o.icon] : '<span class="brand" style="font-size:' + o.size + 'px;color:' + (o.color || '#fff') + '">' + o.label + '</span>';
+    return '<button class="grow-btn press" data-act="sheet" data-sheet="offer"><span class="gico" style="background:' + o.bg + (o.color ? ';color:' + o.color : '') + '">' + inner + '</span><span class="grow"><span class="gt">' + o.name + '</span><span class="gs">' + o.sub + '</span></span></button>';
+  }).join('');
+  return (q
+      ? '<div class="srch-list">' +
+          (peopleRows ? '<div class="srch-h">People</div>' + peopleRows : '') +
+          (offerRows ? '<div class="srch-h">Businesses</div>' + offerRows : '') +
+          (!peopleRows && !offerRows ? '<div class="pk-empty">No results</div>' : '') +
+        '</div>'
+      : '<div class="srch-hint">Try searching people, businesses, stocks, app features, or transactions</div>');
+}
+
+/* ===================== ACTIVITY ===================== */
+function actWhen(at) {
+  var day = dayHeading(new Date(at));
+  var time = fmtTime(at);
+  return time ? day + ' at ' + time : day;
+}
+
+function actDesc(t) {
+  var when = actWhen(t.at);
+  return t.note ? 'For ' + t.note + ' • ' + when : when;
+}
+
+function actRow(t, act) {
+  var pos = t.dir === '+';
+  var txt = (String(t.name || '') + ' ' + String(t.note || '') + ' ' + String(t.tag || '')).toLowerCase();
+  var getNow = t.kind === 'withdrawal' && t.status === 'pending';
+  var right = getNow
+    ? '<span class="aright"><span class="getnow" data-act="getItNow" data-id="' + t.id + '">Get It Now</span></span>'
+    : '<span class="aright"><span class="aamt' + (pos ? ' pos' : '') + '">' + (pos ? '+' : '') + money(t.amount) + '</span></span>';
+  return '<button class="act-item arow press" data-act="' + (act || 'tx') + '" data-id="' + t.id + '" data-txt="' + esc(txt) + '">' +
+    '<span class="aav" style="background:' + contactFor(t.name).bg + '">' + initials(t.name) + '</span>' +
+    '<span class="amid"><span class="an">' + esc(t.name) + '</span>' +
+    '<span class="as">' + esc(actDesc(t)) + '</span></span>' +
+    right + '</button>';
+}
+
+function actGroupLabel(d) {
+  if (isNaN(d.getTime())) return 'Earlier';
+  var days = (Date.now() - d.getTime()) / 86400000;
+  if (days < 7) return 'This week';
+  var sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-US', sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' });
+}
+
+function filterActivity(q) {
+  q = String(q || '').trim().toLowerCase();
+  root.querySelectorAll('.act-group').forEach(function (g) {
+    var any = false;
+    g.querySelectorAll('.act-item').forEach(function (row) {
+      var hit = !q || (row.getAttribute('data-txt') || '').indexOf(q) >= 0;
+      row.style.display = hit ? '' : 'none';
+      if (hit) any = true;
+    });
+    g.style.display = any ? '' : 'none';
+  });
+}
+
+/* The heading for a day of transactions: Today, Yesterday, or the real date. */
+function dayHeading(d) {
+  if (isNaN(d.getTime())) return 'Earlier';
+  var n = new Date();
+  var today = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  var that = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var diff = Math.round((today - that) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  var opts = d.getFullYear() === n.getFullYear() ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' };
+  return d.toLocaleDateString('en-US', opts);
+}
+
+function activityScreen() {
+  var pending = state.tx.filter(function (t) { return t.status === 'pending'; });
+  var done = state.tx.filter(function (t) { return t.status !== 'pending'; }).slice().sort(function (a, b) {
+    return new Date(b.at) - new Date(a.at);
+  });
+  var groups = [];
+  done.forEach(function (t) {
+    var label = actGroupLabel(new Date(t.at));
+    var g = groups[groups.length - 1];
+    if (!g || g.label !== label) { g = { label: label, rows: [] }; groups.push(g); }
+    g.rows.push(t);
+  });
+  var h = '<div class="screen act">' +
+    '<div class="act-top"><span class="act-title">Activity</span>' + avatar() + '</div>' +
+    '<div class="act-search">' + I.search + '<input id="actSearch" class="act-in" placeholder="Search" autocomplete="off" value="' + esc(ui.actQ || '') + '"></div>' +
+    '<div class="act-scroll">';
+  var incoming = state.incoming || [];
+  if (incoming.length || pending.length) {
+    h += '<div class="act-group"><div class="act-gm">Pending</div>';
+    incoming.forEach(function (r) {
+      h += actRow({ id: r.id, name: r.name, tag: r.tag, note: r.note, amount: r.amount, dir: '+', at: r.at, status: 'pending' }, 'payReq');
+    });
+    pending.forEach(function (t) { h += actRow(t); });
+    h += '</div>';
+  }
+  groups.forEach(function (g) {
+    h += '<div class="act-group"><div class="act-gm">' + esc(g.label) + '</div>';
+    g.rows.forEach(function (t) { h += actRow(t); });
+    h += '</div>';
+  });
+  if (!state.tx.length) h += '<div class="empty">Nothing here yet</div>';
+  h += '</div><div class="bfade"></div>' + lnav() + '</div>';
+  return h;
+}
+
+/* ===================== ASSET ===================== */
+var ASSETS = {
+  BTC: { name: 'Bitcoin', accent: '#00D9F5', price: 70401.48, qty: 0.01277498, value: 89938, chg: '↓ 2.17%', sub: 'USD', purple: false },
+  AAPL: { name: 'Apple Inc.', accent: '#9B4DFF', price: 255.41, qty: 0.1483, value: 3788, chg: '↑ 2.22%', sub: 'USD', purple: true },
+  TSLA: { name: 'Tesla Inc.', accent: '#9B4DFF', price: 413.2, qty: 0, value: 0, chg: '↓ 1.20%', sub: 'USD', purple: true },
+  NVDA: { name: 'NVIDIA Corp.', accent: '#9B4DFF', price: 178.65, qty: 0, value: 0, chg: '↑ 2.10%', sub: 'USD', purple: true },
+  SPY: { name: 'SPDR S&P 500 ETF', accent: '#9B4DFF', price: 672.3, qty: 0, value: 0, chg: '↑ 0.40%', sub: 'USD', purple: true }
+};
+
+function chartSvg(color) {
+  return '<svg class="chart" viewBox="0 0 360 190" preserveAspectRatio="none" fill="none">' +
+    '<path d="M0 118 12 104 22 122 32 96 44 112 56 88 68 104 80 78 92 96 104 70 116 92 128 108 140 86 152 100 164 82 176 96 188 88 200 112 212 132 224 150 236 164 248 158 260 172 272 166 284 178 296 172 308 182 320 176 332 186 344 180 360 186" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function assetScreen() {
+  var a = ASSETS[ui.asset] || ASSETS.BTC;
+  var isBtc = ui.asset === 'BTC';
+  if (isBtc) return btcScreen();
+  return '<div class="screen asset">' +
+    topBar({ left: backBtn(), center: '<span class="topttl">' + esc(a.name) + '</span>', right: '<button class="cbtn press" data-act="sheet" data-sheet="qr" aria-label="QR">' + I.qr + '</button>' }) +
+    '<div class="scroll" style="padding-top:0">' +
+      '<div class="ahead"><div class="aprice">' + fmt(a.value) + '</div>' +
+        '<div class="asub">' + (isBtc ? 'B' + a.qty.toFixed(8) : a.qty.toFixed(4) + ' shares') + ' ' + (isBtc ? 'BTC' : ui.asset) + ' <span style="display:inline-grid;place-items:center;vertical-align:-2px">' + I.swap + '</span></div>' +
+        '<div class="arow">$' + a.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + a.sub + '<span class="sep">·</span>' + a.chg + '<span class="sep">·</span>Today</div>' +
+      '</div>' +
+      chartSvg(a.accent) +
+      '<div class="tfs">' + ['1D', '1W', '1M', '1Y', 'ALL'].map(function (k) { return '<button class="tf press' + (ui.tf === k ? ' on' : '') + '" data-act="tf" data-v="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+      '<div class="trio"><button class="tbtn press' + (a.purple ? ' purple' : '') + '" data-act="trade" data-side="buy">Buy</button>' +
+        '<button class="tbtn press' + (a.purple ? ' purple' : '') + '" data-act="trade" data-side="sell">Sell</button>' +
+        '<button class="tbtn sq press' + (a.purple ? ' purple' : '') + '" data-act="sheet" data-sheet="swap" aria-label="Swap">' + I.swap + '</button></div>' +
+      '<div class="divider" style="margin:24px 4px 8px"></div>' +
+      '<div class="h2" style="margin-top:8px">More ways to get ' + (isBtc ? 'bitcoin' : 'stocks') + '</div>' +
+      '<button class="row press" data-act="sheet" data-sheet="deposit"><span class="ric">' + I.arrowDown + '</span><span class="rg"><span class="rt">Get paid in ' + (isBtc ? 'bitcoin' : 'stocks') + '</span><span class="rs">Invest from direct deposits</span></span><span class="chev">' + I.chev + '</span></button>' +
+    '</div>' + nav('activity') + '</div>';
+}
+function btcScreen() {
+  var qty = state.btcQty || 0;
+  var usd = state.btc || 0;
+  var price = state.btcPrice || 0;
+  return '<div class="screen asset">' +
+    topBar({ left: backBtn(), center: '<span class="topttl">Bitcoin</span>', right: '<button class="cbtn press" data-act="sheet" data-sheet="qr" aria-label="QR">' + I.qr + '</button>' }) +
+    '<div class="scroll" style="padding-top:0">' +
+      '<div class="btc-big">₿' + qty.toFixed(8) + '</div>' +
+      '<div class="btc-sub">' + fmt(usd) + ' USD <span style="display:inline-grid;place-items:center;vertical-align:-3px">' + I.swap + '</span></div>' +
+      '<div class="btc-chg">$' + price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD ↓ 2.17% <span class="g">Today</span></div>' +
+      chartSvg('#3FA9F5') +
+      '<div class="tfs">' + ['1D', '1W', '1M', '1Y', 'ALL'].map(function (k) { return '<button class="tf press' + (ui.tf === k ? ' on' : '') + '" data-act="tf" data-v="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+      '<div class="btc-actions">' +
+        '<button class="btc-btn press" data-act="trade" data-side="buy">Buy</button>' +
+        '<button class="btc-btn press" data-act="trade" data-side="sell">Sell</button>' +
+        '<button class="btc-btn sq press" data-act="btcSend" aria-label="Send bitcoin">' + I.arrowUp + '</button>' +
+      '</div>' +
+      '<div class="btc-h">More ways to get bitcoin</div>' +
+      '<button class="btc-card press" data-act="sheet" data-sheet="deposit"><span class="btc-ico">$</span>' +
+        '<span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:600">Get paid in bitcoin</span>' +
+        '<span style="display:block;font-size:13px;color:#8E8E93;margin-top:1px">Invest from direct deposits</span></span>' +
+        '<span class="chev">' + I.chev + '</span></button>' +
+    '</div>' + nav('money') + '</div>';
+}
+
+function btcSendScreen() {
+  var s = ui.btc || { step: 'amount', amount: '', addr: '', note: '', speed: 'priority' };
+  var qty = state.btcQty || 0;
+  var price = state.btcPrice || 0;
+  var amt = parseFloat(s.amount || '0') || 0;
+  var usd = Math.round(amt * price * 100);
+  var speeds = {
+    priority: { label: 'Priority', desc: 'Arrives in ~10 minutes', fee: '0.00012196 BTC ($3.29) fee', arrives: '~10 minutes', fees: '0.00012196 BTC' },
+    rush: { label: 'Rush', desc: 'Arrives in ~2 hours', fee: '0.00007834 BTC ($2.11) fee', arrives: '~2 hours', fees: '0.00007834 BTC' },
+    standard: { label: 'Standard', desc: 'Arrives in ~24 hours', fee: 'Free', arrives: '~24 hours', fees: 'Free' }
+  };
+  var sp = speeds[s.speed] || speeds.priority;
+  function row(k, v) { return '<div class="btc-row"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+  var body = '';
+
+  if (s.step === 'amount') {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+    body = '<div class="btc-top"><button class="cbtn bare press" data-act="sheet" data-sheet="qr" aria-label="QR">' + I.qr + '</button>' +
+      '<span class="btc-title">Send Bitcoin</span>' +
+      '<button class="cbtn bare press" data-act="btcBack" aria-label="Close">' + I.x + '</button></div>' +
+      '<div style="font-size:13px;color:#8E8E93;text-align:center;margin-top:2px">' + qty.toFixed(8) + ' BTC available</div>' +
+      '<div class="btc-big cy">₿' + (s.amount || '0') + '</div>' +
+      '<div class="btc-sub">' + fmt(usd) + ' USD <span style="display:inline-grid;place-items:center;vertical-align:-3px">' + I.swap + '</span></div>' +
+      '<div class="keys dark" style="margin-top:6px">' + keys.map(function (k) {
+        if (k === 'del') return '<button data-act="bkey" data-k="del" aria-label="Delete">' + I.backspace + '</button>';
+        return '<button data-act="bkey" data-k="' + k + '">' + k + '</button>';
+      }).join('') + '</div>' +
+      '<div style="padding:0 18px calc(env(safe-area-inset-bottom,0px) + 14px)"><button class="pillcy press' + (amt > 0 ? '' : ' off') + '" data-act="btcNext">Send</button></div>';
+  } else if (s.step === 'addr') {
+    body = '<div class="btc-top"><button class="cbtn bare press" data-act="btcStep" data-step="amount" aria-label="Back">' + I.back + '</button>' +
+      '<span class="btc-title">₿' + (s.amount || '0') + '<span style="display:block;font-size:12px;color:#8E8E93;font-weight:500">From Bitcoin Balance</span></span>' +
+      '<button class="pillcy sm press" data-act="btcPaste">Paste</button></div>' +
+      '<div style="padding:8px 18px 0;flex:1;min-height:0;overflow-y:auto">' +
+        '<div class="btc-row"><span class="k">To</span><input id="btcAddr" class="btc-field" style="text-align:right" placeholder="Bitcoin address" value="' + esc(s.addr) + '" autocomplete="off" spellcheck="false"></div>' +
+        '<div class="btc-row"><span class="k">For</span><input id="btcNote" class="btc-field" style="text-align:right" placeholder="Add a note" value="' + esc(s.note) + '" autocomplete="off"></div>' +
+        (s.addr ? '<div class="btc-card" style="margin-top:14px"><span class="btc-ico" style="background:#2F80ED;color:#fff">₿</span>' +
+          '<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600;word-break:break-all">' + esc(s.addr) + '</span>' +
+          '<span style="display:block;font-size:13px;color:#8E8E93;margin-top:1px">Bitcoin wallet address</span></span></div>' : '') +
+      '</div>' +
+      '<div style="padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px)"><button class="pillcy press' + (s.addr && s.addr.trim().length > 9 ? '' : ' off') + '" data-act="btcNext">Next</button></div>';
+  } else if (s.step === 'speed') {
+    body = '<div class="btc-top"><button class="cbtn bare press" data-act="sheet" data-sheet="helpSpeed" aria-label="Help">?</button><span class="btc-title"></span>' +
+      '<button class="cbtn bare press" data-act="btcStep" data-step="addr" aria-label="Close">' + I.x + '</button></div>' +
+      '<div style="padding:8px 18px 0;flex:1;min-height:0;overflow-y:auto">' +
+        '<div style="font-size:23px;font-weight:800;letter-spacing:-.6px;line-height:1.25;margin-bottom:10px">Select your withdrawal speed</div>' +
+        ['priority', 'rush', 'standard'].map(function (k) {
+          var o = speeds[k];
+          return '<button class="radio press" data-act="btcSpeed" data-k="' + k + '"><span class="radioc' + (s.speed === k ? ' on' : '') + '"></span>' +
+            '<span><span class="rlabel">' + o.label + '</span><span class="rdesc">' + o.desc + '<br>' + o.fee + (k === 'standard' ? '<br>Minimum 0.001 BTC' : '') + '</span></span></button>';
+        }).join('') +
+      '</div>' +
+      '<div style="padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px)"><button class="pillcy press" data-act="btcNext">Next</button></div>';
+  } else if (s.step === 'confirm') {
+    var short = s.addr && s.addr.length > 14 ? s.addr.slice(0, 6) + '…' + s.addr.slice(-5) : (s.addr || '');
+    body = '<div class="btc-top"><span></span><button class="cbtn bare press" data-act="btcStep" data-step="speed" aria-label="Close">' + I.x + '</button></div>' +
+      '<div style="padding:4px 18px 0;flex:1;min-height:0;overflow-y:auto">' +
+        '<div class="btc-ico" style="width:44px;height:44px;flex:0 0 44px;margin-bottom:14px;color:#fff">₿</div>' +
+        '<div style="font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.28">Confirm withdrawal to external wallet</div>' +
+        '<div style="margin-top:16px">' + row('To', esc(short)) + row('Sending', amt.toFixed(8) + ' BTC') + row('USD Equivalent', fmt(usd)) + row('Arrives', sp.arrives) + '</div>' +
+        '<div style="height:1px;background:#1C1C1E;margin:12px 0"></div>' +
+        '<div>' + row('Fees', sp.fees) + row('Total', amt.toFixed(8) + ' BTC') + '</div>' +
+      '</div>' +
+      '<div style="padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:10px">' +
+        '<button class="pillcy press" data-act="btcConfirm">Confirm &amp; Send</button>' +
+        '<button class="pillgray press" data-act="btcStep" data-step="speed">Back</button></div>';
+  } else {
+    body = '<div class="btc-top"><span></span><button class="cbtn bare press" data-act="btcDone" aria-label="Close">' + I.x + '</button></div>' +
+      '<div style="padding:10px 18px;flex:1;min-height:0">' +
+        '<div class="btc-ico" style="width:44px;height:44px;flex:0 0 44px;margin-bottom:16px;color:#fff">' + I.check + '</div>' +
+        '<div style="font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.3">You initiated a withdrawal of ' + amt.toFixed(8) + ' BTC</div>' +
+      '</div>' +
+      '<div style="padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px)"><button class="pillcy press" data-act="btcDone">Done</button></div>';
+  }
+  return '<div class="btcwrap">' + body + '</div>';
+}
+
+function btcKey(k) {
+  var s = (ui.btc && ui.btc.amount) || '';
+  if (k === 'del') s = s.slice(0, -1);
+  else if (k === '.') { if (s.indexOf('.') < 0) s = (s || '0') + '.'; }
+  else if (s.indexOf('.') >= 0) {
+    var p = s.split('.');
+    if ((p[1] || '').length < 8) s = p[0] + '.' + (p[1] || '') + k;
+  } else if (s === '0') s = k;
+  else if (s.replace('.', '').length < 9) s = s + k;
+  ui.btc.amount = s;
+  render();
+}
+
+function btcNext() {
+  var s = ui.btc;
+  var amt = parseFloat(s.amount || '0') || 0;
+  if (s.step === 'amount') {
+    if (amt <= 0) { flash('Enter an amount'); return; }
+    if (amt > (state.btcQty || 0)) { flash('Not enough bitcoin'); return; }
+    s.step = 'addr';
+  } else if (s.step === 'addr') {
+    if (!s.addr || s.addr.trim().length < 10) { flash('Enter a wallet address'); return; }
+    s.step = 'speed';
+  } else if (s.step === 'speed') {
+    s.step = 'confirm';
+  }
+  render();
+}
+
+function btcConfirm() {
+  var s = ui.btc;
+  var amt = parseFloat(s.amount || '0') || 0;
+  var usd = Math.round(amt * (state.btcPrice || 0) * 100);
+  state.btcQty = Math.max(0, (state.btcQty || 0) - amt);
+  state.btc = Math.max(0, (state.btc || 0) - usd);
+  state.tx.unshift({ id: Date.now(), kind: 'bitcoin', name: 'Bitcoin', tag: 'Withdrawal', note: s.note || '', amount: usd, dir: '-', group: 'Today', at: nowISO(), status: 'completed' });
+  save();
+  s.step = 'done';
+  render();
+}
+
+function stocksScreen() {
+  var list = ['AAPL', 'TSLA', 'NVDA', 'SPY'];
+  return '<div class="screen stocks">' +
+    topBar({ left: backBtn(), center: '<span class="topttl">Stocks</span>', right: '<button class="cbtn press" data-act="sheet" data-sheet="qr" aria-label="QR">' + I.qr + '</button>' }) +
+    '<div class="scroll" style="padding-top:6px">' +
+      '<div class="ahead" style="text-align:left;padding:6px 2px 10px"><div class="aprice">' + fmt(state.stocks) + '</div><div class="asub">Brokerage · commission free</div></div>' +
+      list.map(function (k) {
+        var a = ASSETS[k];
+        return '<button class="row press" data-act="asset" data-sym="' + k + '"><span class="ric" style="background:#1C1C1E;border-radius:12px;font-size:13px;font-weight:800">' + k + '</span><span class="rg"><span class="rt">' + a.name + '</span><span class="rs">$' + a.price.toFixed(2) + '</span></span><span class="rv" style="color:' + (a.chg.indexOf('↓') === 0 ? '#FF6B5E' : '#00D632') + '">' + a.chg + '</span><span class="chev">' + I.chev + '</span></button>';
+      }).join('') +
+    '</div>' + nav('activity') + '</div>';
+}
+
+/* ===================== PROFILE ===================== */
+function profileScreen() {
+  var face = state.avatar ? '<img src="' + state.avatar + '" alt="">' : '<span class="pf-init">' + esc(initials(state.name).charAt(0)) + '</span>';
+  return '<div class="screen profile">' +
+    topBar({ left: '<button class="cbtn press" data-act="closeProfile" aria-label="Back">' + I.back + '</button>', center: '<span class="topttl">Profile</span>' }) +
+    '<div class="scroll">' +
+      '<div class="pf"><button class="pf-av press" data-act="choosePhoto" aria-label="Change photo">' + face + '<span class="pf-cam">' + I.camera + '</span></button>' +
+        '<div class="pf-hint">Tap your picture to change it</div></div>' +
+      '<div class="field"><label>Name</label><input id="nameInput" value="' + esc(state.name) + '" autocomplete="off" placeholder="Your name"></div>' +
+      '<div class="field"><label>$Cashtag</label><input id="tagInput" value="' + esc(state.tag) + '" autocomplete="off" placeholder="$cashtag"></div>' +
+      '<button class="pill-light press" style="margin-top:18px" data-act="saveProfile">Save</button>' +
+    '</div>' +
+    '<input type="file" id="photoInput" accept="image/*" style="display:none">' +
+    '</div>';
+}
+
+/* ===================== RECEIPT ===================== */
+function fundingLabel(t) {
+  if (!t) return 'Cash Balance';
+  if (t.kind === 'card') return 'Cash App Card •• ' + state.card.slice(-4);
+  if (t.source === 'card') return 'Cash App Card •• ' + state.card.slice(-4);
+  if (t.kind === 'added' || t.kind === 'withdrawal') return t.tag || 'Bank account';
+  if (t.kind === 'bitcoin') return 'Bitcoin balance';
+  if (t.kind === 'stock') return 'Stocks balance';
+  if (t.kind === 'savings') return 'Savings';
+  return 'Cash Balance';
+}
+function receiptScreen(id) {
+  var t = findTx(id);
+  if (!t) return '<div class="rc"><div class="rc-top"><button class="pclose press" data-act="closeReceipt" aria-label="Close">' + I.x + '</button></div><div class="empty">Receipt unavailable</div></div>';
+  var other = contactFor(t.name);
+  var st = t.status || 'completed';
+  var isPay = t.dir === '-';
+  var srcLabel = fundingLabel(t);
+  var when = dayLabel(t.at) + ' at ' + fmtTime(t.at);
+  var stTitle = st === 'completed' ? 'Complete' : cap(st);
+  var stSub = st === 'completed' ? 'Payment sent successfully' : (t.reason || 'Payment ' + st);
+  var toLine = isPay ? 'To: ' + t.name : 'From: ' + t.name;
+  var fromLine = isPay ? 'From: ' + state.name : 'To: ' + state.name;
+  var first = String(t.name).split(' ')[0];
+  return '<div class="rc">' +
+    '<div class="rc-top"><button class="rc-x press" data-act="closeReceipt" aria-label="Close">' + I.x + '</button></div>' +
+    '<div class="rc-scroll">' +
+      '<div class="rc-av" style="background:' + (other.bg || '#C7C7CC') + '">' + esc(initials(t.name)) + '</div>' +
+      '<div class="rc-name">' + esc(t.name) + '</div>' +
+      '<div class="rc-when">' + esc(when) + '</div>' +
+      (t.note ? '<div class="rc-for">For ' + esc(t.note) + '</div>' : '') +
+      '<div class="rc-amt">' + fmt(t.amount) + '</div>' +
+      '<div class="rc-hr"></div>' +
+      '<div class="rc-h">Transaction details</div>' +
+      '<div class="rc-item"><span class="rc-ic">' + I.check + '</span><span class="rc-tx"><span class="rc-t">' + stTitle + '</span><span class="rc-s">' + esc(stSub) + '</span></span></div>' +
+      '<div class="rc-item"><span class="rc-ic">' + I.person + '</span><span class="rc-tx"><span class="rc-t">Payment between</span><span class="rc-s">' + esc(toLine) + '</span><span class="rc-s">' + esc(fromLine) + '</span></span></div>' +
+      '<div class="rc-item"><span class="rc-ic">' + I.dollar + '</span><span class="rc-tx"><span class="rc-t">Payment source</span><span class="rc-s">' + esc(srcLabel) + '</span></span></div>' +
+      '<div class="rc-item"><span class="rc-ic">' + I.lines + '</span><span class="rc-tx"><span class="rc-t">Fees</span><span class="rc-s">None applied</span></span><button class="rc-side press" data-act="feeInfo" aria-label="Fees info">' + I.info + '</button></div>' +
+      '<div class="rc-item"><span class="rc-ic rc-hash">#</span><span class="rc-tx"><span class="rc-t">Transaction number</span><span class="rc-s">' + esc(txNo(t)) + '</span></span><button class="rc-side press" data-act="copyTx" data-id="' + t.id + '" aria-label="Copy">' + I.copy + '</button></div>' +
+      '<div class="rc-hr"></div>' +
+      '<div class="rc-h">What you can do</div>' +
+      '<button class="rc-link press" data-act="nav" data-nav="activity"><span class="rc-ic">' + I.clock + '</span><span class="rc-tx"><span class="rc-t">View history with ' + esc(first) + '</span></span><span class="rc-side">' + I.chev + '</span></button>' +
+      '<button class="rc-link press" data-act="sheet" data-sheet="support"><span class="rc-ic">' + I.support + '</span><span class="rc-tx"><span class="rc-t">Contact Support</span></span><span class="rc-side">' + I.chev + '</span></button>' +
+      '<button class="rc-link press" data-act="sheet" data-sheet="report"><span class="rc-ic">' + I.report + '</span><span class="rc-tx"><span class="rc-t">Report an issue</span></span><span class="rc-side">' + I.chev + '</span></button>' +
+      '<div class="rc-hr"></div>' +
+      '<div class="rc-foot"><b>Block, Inc.</b><br>1955 Broadway, Suite 600<br>Oakland, CA 94612<br>(800) 969-1940<br><br>NMLS #: 942933<br><br><a href="https://cash.app" target="_blank" rel="noopener">cash.app</a></div>' +
+      '<div class="rc-legal">If Block, Inc., formerly known as Square, Inc. ("the Company") does not forward the money received from you within 3 days of the date of its receipt, or does not give instructions committing an equivalent amount of money to the person designated by you within 3 days of the date of the receipt of funds from you unless otherwise instructed by you, then you, the customer, are entitled to a refund of the money to be transmitted as the result of this agreement. If your instructions as to when the moneys shall be forwarded or transmitted are not complied with and the money has not yet been forwarded or transmitted, you have the right to a refund of your money. If you want a refund, you must mail your written request to Block, Inc. at: Finance Department, 1955 Broadway, Suite 600, Oakland, CA 94612. Toll-Free Number: 1-800-969-1940. The Company is licensed and regulated by the Illinois Department of Financial &amp; Professional Regulation, Division of Consumer Credit located at 320 Washington Street, Springfield, IL 62786. Unresolved consumer complaints may be mailed to: Illinois Department of Financial &amp; Professional Regulation, 100 West Randolph, Suite 9-100, Chicago, IL 60601.</div>' +
+      '</div>' +
+      '</div>';
+}
+
+/* ===================== SHEETS ===================== */
+var AMT = {
+  addMoney: { title: 'Add money', sub: function () { return 'From ' + BANK_NAME + ' ' + BANK4; }, max: function () { return null; }, confirm: 'Add money' },
+  withdraw: { title: 'Withdraw', sub: function () { return fmt(state.balance) + ' available in Cash balance'; }, max: function () { return state.balance; }, confirm: 'Continue' },
+  savAdd: { title: 'Add to Savings', sub: function () { return fmt(state.balance) + ' available in Cash balance'; }, max: function () { return state.balance; }, confirm: 'Continue' },
+  savWithdraw: { title: 'Withdraw from Savings', sub: function () { return fmt(state.savings) + ' available in Savings'; }, max: function () { return state.savings; }, confirm: 'Continue' },
+  buy: { title: 'Buy', sub: function () { return (ASSETS[ui.asset] || ASSETS.BTC).name + ' · ' + fmt(state.balance) + ' buying power'; }, max: function () { return state.balance; }, confirm: 'Buy' },
+  sell: { title: 'Sell', sub: function () { return 'Sell ' + (ASSETS[ui.asset] || ASSETS.BTC).name; }, max: function () { return state.balance; }, confirm: 'Sell' }
+};
+
+var lookupTimer = null, lookupSeq = 0;
+function cancelLookup() {
+  if (lookupTimer) { clearTimeout(lookupTimer); lookupTimer = null; }
+  lookupSeq++;
+}
+function tagFromQuery(q) {
+  var s = String(q || '').trim();
+  if (s.charAt(0) !== '$') return '';
+  var t = s.slice(1).toLowerCase().replace(/[^a-z0-9]/g, '');
+  return t.length >= 3 ? t : '';
+}
+function applyLookup(tag, res) {
+  ui.found = { tag: tag, status: res.status, name: res.name || '', initial: res.initial || '', accent: res.accent || '', verified: !!res.verified };
+  ui.searching = false;
+  var c = byId('tag-' + tag);
+  if (c && res.status === 'ok' && res.name) {
+    c.name = res.name;
+    if (res.name) c.initial = initials(res.name);
+    if (res.accent) c.bg = res.accent;
+  }
+  if (!refreshSearchViews()) render();
+}
+
+/* Ask this app's own server for a cashtag's public Cash App name. */
+function cashName(tag) {
+  function viaApi() {
+    return fetch('/api/public-routes/cashapp-name?tag=' + encodeURIComponent(tag)).then(function (r) { return r.json(); });
+  }
+  if (!window.__cashappName) return viaApi();
+  return window.__cashappName(tag).catch(viaApi);
+}
+
+function lookupName(tag) {
+  var seq = ++lookupSeq;
+  if (state.names[tag]) { applyLookup(tag, { status: 'ok', name: state.names[tag] }); return; }
+  ui.searching = true;
+  ui.found = null;
+  if (!refreshSearchViews()) render();
+  var tries = 0;
+  function ask() {
+    tries++;
+    cashName(tag)
+      .then(function (d) {
+        if (seq !== lookupSeq) return;
+        if (d && d.found && d.name) {
+          state.names[tag] = d.name;
+          save();
+          applyLookup(tag, { status: 'ok', name: d.name, initial: d.initial, accent: d.accent, verified: d.verified });
+          return;
+        }
+        if (d && d.unavailable && tries < 4) { setTimeout(ask, 500); return; }
+        applyLookup(tag, { status: 'fail' });
+      })
+      .catch(function () {
+        if (seq !== lookupSeq) return;
+        if (tries < 4) { setTimeout(ask, 500); return; }
+        applyLookup(tag, { status: 'fail' });
+      });
+  }
+  ask();
+}
+
+/* Resolve the real Cash App name for each saved contact, once per load. */
+function primeContactNames() {
+  CONTACTS.forEach(function (c) {
+    var tag = String(c.tag || '').replace(/^\$/, '').toLowerCase();
+    if (!tag || state.names[tag]) return;
+    cashName(tag)
+      .then(function (d) {
+        if (!d || !d.found || !d.name) return;
+        state.names[tag] = d.name;
+        c.name = d.name;
+        c.initial = initials(d.name);
+        if (d.accent) c.bg = d.accent;
+        save();
+        render();
+      })
+      .catch(function () { });
+  });
+}
+function scheduleLookup() {
+  var q = String(ui.search || '');
+  var tag = tagFromQuery(q);
+  if (lookupTimer) { clearTimeout(lookupTimer); lookupTimer = null; }
+  lookupSeq++;
+  if (q.charAt(0) !== '$') { ui.searching = false; ui.found = null; return; }
+  if (tag && ui.found && ui.found.tag === tag && ui.found.status === 'ok') { ui.searching = false; return; }
+  ui.found = null;
+  if (!tag) {
+    lookupTimer = setTimeout(function () { ui.searching = false; if (!refreshSearchViews()) render(); }, 700);
+    return;
+  }
+  lookupTimer = setTimeout(function () { lookupName(tag); }, 450);
+}
+
+function overlayHtml() {
+  var s = ui.sheet, body = '';
+  if (!s) return '';
+  if (s.type === 'pick') return payPickHtml();
+  if (s.type === 'review') return payReviewHtml();
+  if (s.type === 'confirm') return payConfirmHtml();
+  if (s.type === 'sending') return paySendingHtml(s);
+  if (s.type === 'addSheet') {
+    var presets = [1000, 2500, 5000, 10000, 20000];
+    var selP = ui.addPreset;
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">Add money</span><button class="cbtn bare press" data-act="closeSheet" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="psub">Cash balance ' + (state.hidden ? '••••' : fmt(state.balance)) + '</div>' +
+      '<div class="chipgrid">' + presets.map(function (c) {
+        return '<button class="chip press' + (selP === c ? ' sel' : '') + '" data-act="addPreset" data-v="' + c + '">' + fmt(c).replace('.00', '') + '</button>';
+      }).join('') + '<button class="chip press' + (selP === null ? ' sel' : '') + '" data-act="addPreset" data-v="0">Other</button></div>' +
+      '<button class="bankrow press" data-act="addFrom"><span class="bankrow-ic">' + I.bank + '</span><span class="bankrow-tx"><span class="bankrow-l">From</span><span class="bankrow-v">' + BANK_NAME + ' ' + BANK4 + '</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<button class="pill-light add-continue press" data-act="addContinue">Continue</button>';
+  } else if (s.type === 'amount') {
+    var meta = AMT[s.kind];
+    var max = meta.max();
+    var sel = ui.selAmount;
+    var valid = sel !== null && sel > 0 && (max === null || sel <= max);
+    var cv = parseFloat((ui.customVal || '').replace(/[^0-9.]/g, ''));
+    if (ui.custom) valid = isFinite(cv) && cv > 0 && (max === null || Math.round(cv * 100) <= max);
+    var tooMuch = sel !== null && max !== null && sel > max;
+    var customBad = ui.custom && ui.customVal && !valid;
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">' + meta.title + '</span><button class="cbtn bare press" data-act="closeSheet" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="psub">' + meta.sub() + '</div>' +
+      '<div class="chipgrid">' + [1000, 2000, 5000, 10000, 20000].map(function (c) {
+        return '<button class="chip press' + (sel === c && !ui.custom ? ' sel' : '') + '" data-act="chip" data-v="' + c + '">' + fmt(c).replace('.00', '') + '</button>';
+      }).join('') + '<button class="chip press' + (ui.custom ? ' sel' : '') + '" data-act="chip" data-v="custom">•••</button></div>' +
+      (ui.custom ? '<input id="customAmt" class="ain" inputmode="decimal" placeholder="Enter amount" value="' + esc(ui.customVal) + '">' : '') +
+      (tooMuch || customBad ? '<div class="cf-err" style="margin:0 0 10px">You can transfer up to ' + fmt(max) + '</div>' : '') +
+      '<button class="pill-light press' + (valid ? '' : ' off') + '" data-act="cont">' + meta.confirm + '</button>';
+  } else if (s.type === 'source') {
+    var curSrc = ui.source || 'balance';
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">Pay with</span><button class="cbtn bare press" data-act="closeSheet" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="psub">Choose where this payment comes from.</div>' +
+      '<button class="radio press" data-act="pickSource" data-k="balance"><span class="radioc' + (curSrc === 'balance' ? ' on' : '') + '"></span><span><span class="rlabel">Cash App balance</span><span class="rdesc">' + money(state.balance) + ' available</span></span></button>' +
+      '<button class="radio press" data-act="pickSource" data-k="card"><span class="radioc' + (curSrc === 'card' ? ' on' : '') + '"></span><span><span class="rlabel">Debit card</span><span class="rdesc">Cash App Card •• ' + state.card.slice(-4) + '</span></span></button>';
+  } else if (s.type === 'status') {
+    var stx = findTx(ui.receiptId) || state.tx[0];
+    var stNow = s.status || 'completed';
+    var stOpts = [
+      ['completed', 'Completed', 'Payment went through'],
+      ['pending', 'Pending', 'Waiting to process'],
+      ['failed', 'Failed', 'Payment did not go through'],
+      ['canceled', 'Canceled', 'Payment was canceled']
+    ];
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">Payment status</span><button class="cbtn bare press" data-act="closeSheet" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="psub">' + money(stx.amount) + (stx.dir === '-' ? ' to ' : ' from ') + esc(stx.name) + '</div>' +
+      stOpts.map(function (o) {
+        return '<button class="radio press" data-act="pickStatus" data-k="' + o[0] + '"><span class="radioc' + (stNow === o[0] ? ' on' : '') + '"></span>' +
+          '<span><span class="rlabel">' + o[1] + '</span><span class="rdesc">' + o[2] + '</span></span></button>';
+      }).join('') +
+      '<input id="reasonInput" class="ain" placeholder="Reason (optional)" autocomplete="off" value="' + esc(ui.reasonDraft || '') + '" style="margin-top:14px;text-align:left;padding:0 16px">' +
+      '<button class="pill-light press" data-act="saveStatus">Save</button>';
+  } else if (s.type === 'menu') {
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">' + s.title + '</span><button class="cbtn bare press" data-act="closeSheet" aria-label="Close">' + I.x + '</button></div>' + s.body;
+  } else if (s.type === 'info') {
+    body = '<div class="handle"></div><div class="phead"><span class="ptitle">' + s.title + '</span><button class="cbtn bare press" data-act="closeSheet">' + I.x + '</button></div>' + s.body +
+      '<button class="pill-light press" style="margin-top:16px" data-act="closeSheet">Got it</button>';
+  } else if (s.type === 'whats') {
+    var t2 = findTx(s.id) || state.tx[0];
+    var first = String(t2.name).split(' ')[0];
+    body = '<div class="phead" style="justify-content:flex-start"><button class="cbtn bare press" data-act="closeSheet">' + I.x + '</button></div>' +
+      '<div class="divider" style="margin:4px 0 18px"></div>' +
+      '<div class="rf-h" style="margin:0 0 8px">What you can do</div>' +
+      '<button class="row press" data-act="closeSheet"><span class="ric plain">' + I.history + '</span><span class="rg"><span class="rt">View history with ' + esc(first) + '</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<button class="row press" data-act="closeSheet"><span class="ric plain">' + I.block + '</span><span class="rg"><span class="rt">Block ' + esc(first) + '</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<button class="row press" data-act="closeSheet"><span class="ric plain">' + I.refund + '</span><span class="rg"><span class="rt">Refund ' + esc(first) + '</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<button class="row press" data-act="closeSheet"><span class="ric plain">' + I.support + '</span><span class="rg"><span class="rt">Contact Support</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<button class="row press" data-act="closeSheet"><span class="ric plain">' + I.report + '</span><span class="rg"><span class="rt">Report an issue</span></span><span class="chev">' + I.chev + '</span></button>' +
+      '<div class="divider" style="margin:14px 0 16px"></div>' +
+      '<div class="legal"><b>Block, Inc.</b><br>1955 Broadway, Suite 600<br>Oakland, CA 94612<br>(800) 969-1940<br><br>NMLS #: 942933<br><br><a href="https://cash.app" target="_blank" rel="noopener">cash.app</a></div>';
+  }
+  if (!body) return '';
+  var panelCls = (ui.screen === 'activity' || ui.screen === 'receipt' || ui.screen === 'pay') ? 'panel light' : 'panel dark';
+  return '<div class="overlay"><div class="' + panelCls + '">' + body + '</div></div>';
+}
+
+/* ===================== NOTIFICATIONS ===================== */
+// Cash App's notification cards: green $ tile, bold title, time on the right,
+// the message underneath. Newest on top, up to three at a time.
+function pushNote(title, body) {
+  if (!Array.isArray(ui.push)) ui.push = [];
+  ui.push.unshift({ title: title, body: body, time: 'now' });
+  ui.push = ui.push.slice(0, 3);
+  render();
+  if (ui.pushTimer) clearTimeout(ui.pushTimer);
+  ui.pushTimer = setTimeout(function () { ui.push = []; ui.pushTimer = null; render(); }, 6500);
+}
+function pushHtml() {
+  if (!Array.isArray(ui.push) || !ui.push.length) return '';
+  return '<div class="pushwrap">' + ui.push.map(function (p) {
+    return '<button class="pushcard press" data-act="pushDismiss">' +
+      '<span class="push-ic"><span class="push-ic-in">$</span></span>' +
+      '<span class="push-txt">' +
+        '<span class="push-hd"><span class="push-app">Cash App</span><span class="push-time">' + esc(p.time || 'now') + '</span></span>' +
+        '<span class="push-title">' + esc(p.title) + '</span>' +
+        '<span class="push-body">' + esc(p.body) + '</span>' +
+      '</span>' +
+      '</button>';
+  }).join('') + '</div>';
+}
+
+/* ===================== SHEET CONTENT ===================== */
+function depositBody() {
+  var rows = [
+    [I.doc, 'Deposit paper money', 'At any participating retailer', 'addMoney'],
+    [I.camera, 'Deposit check', 'Snap a photo of your check', 'addMoney'],
+    [I.swap, 'Auto reload', 'Add money when your balance is low', 'addMoney'],
+    [I.bank, 'Direct deposit', 'Get your paycheck up to 2 days early', 'addMoney'],
+    [I.arrowDown, 'Get bank or wire transfer', 'Use your routing and account number', 'addMoney'],
+    [I.dollar, 'Deposit USDC', 'Send USDC to your Cash App wallet', 'addMoney']
+  ];
+  return rows.map(function (r) {
+    return '<button class="sheetrow press" data-act="sheet" data-sheet="' + r[3] + '">' +
+      '<span class="ric plain">' + r[0] + '</span>' +
+      '<span class="rg"><span class="rt">' + r[1] + '</span><span class="rs">' + r[2] + '</span></span>' +
+      '<span class="chev">' + I.chev + '</span></button>';
+  }).join('') + '<p class="fdic">Banking services provided by Cash App’s bank partner, Member FDIC. Deposits are FDIC insured up to $250,000. Paper money deposits are subject to retailer limits.</p>';
+}
+
+function getPaidBody() {
+  return '<button class="sheetrow press" data-act="startReq">' +
+      '<span class="ric plain">' + I.dollar + '</span>' +
+      '<span class="rg"><span class="rt">Request on Cash App</span><span class="rs">Ask someone for money</span></span>' +
+      '<span class="chev">' + I.chev + '</span></button>' +
+    '<button class="sheetrow press" data-act="shareLink">' +
+      '<span class="ric plain">' + I.link + '</span>' +
+      '<span class="rg"><span class="rt">Share a link<span class="gp-brands"><i>Pay</i><i>Cash App Pay</i></span></span><span class="rs">Send your $Cashtag anywhere</span></span>' +
+      '<span class="chev">' + I.chev + '</span></button>' +
+    '<button class="sheetrow press" data-act="showQr">' +
+      '<span class="ric plain">' + I.qr + '</span>' +
+      '<span class="rg"><span class="rt">Show QR</span><span class="rs">Let someone scan your Cash Code</span></span>' +
+      '<span class="chev">' + I.chev + '</span></button>' +
+    '<button class="sheetrow press" data-act="sheet" data-sheet="pools">' +
+      '<span class="ric plain">' + I.pool + '</span>' +
+      '<span class="rg"><span class="rt">Start a pool with a group</span><span class="rs">Collect money together</span></span>' +
+      '<span class="chev">' + I.chev + '</span></button>';
+}
+
+function openSheet(name, id) {
+  if (name === 'addMoney') {
+    ui.sheet = { type: 'addSheet' }; ui.addPreset = null;
+  } else if (name === 'addMoneyMenu') {
+    ui.sheet = { type: 'menu', title: 'Add money', body: depositBody() };
+  } else if (name === 'getPaid') {
+    ui.sheet = { type: 'menu', title: 'Get paid', body: getPaidBody() };
+  } else if (name === 'paychecks') {
+    ui.sheet = { type: 'info', title: 'Paychecks', body: '<p class="psub">Get your paycheck up to 2 days early with direct deposit.</p><div class="kv"><span>Direct deposit</span><span>Set up</span></div><div class="kv"><span>Early access</span><span>Up to 2 days</span></div>' };
+  } else if (name === 'family') {
+    ui.sheet = { type: 'menu', title: 'Family', body: '<p class="psub">Custom cards for your kids with spending limits, instant transfers, and parental controls.</p>' };
+  } else if (name === 'withdraw' || name === 'savAdd' || name === 'savWithdraw' || name === 'buy' || name === 'sell') {
+    ui.sheet = { type: 'amount', kind: name }; ui.selAmount = null; ui.custom = false; ui.customVal = '';
+  } else if (name === 'savings') {
+    ui.sheet = { type: 'info', title: 'Savings', body: '<div class="big" style="font-size:40px;margin:6px 0 2px">' + fmt(state.savings) + '</div><div class="psub">3.75% APY · interest paid monthly</div><div class="duo" style="margin:6px 0 4px"><button class="pbtn press" data-act="sheet" data-sheet="savAdd">Add money</button><button class="pbtn press" data-act="sheet" data-sheet="savWithdraw">Withdraw</button></div><p class="note">Savings are held with our bank partner and are FDIC insured up to $250,000. Interest is paid monthly.</p>' };
+  } else if (name === 'green') {
+    var gsOpen = greenStatus();
+    ui.sheet = { type: 'info', title: 'Green status', body: '<p class="psub">' + (gsOpen.active ? 'You have Green status this month.' : 'Spend $500 more this month to reach Green status.') + '</p><div class="kv"><span>Savings interest</span><span>Up to 3.75%</span></div><div class="kv"><span>Overdraft coverage</span><span>Up to $200</span></div><div class="kv"><span>ATM withdrawals</span><span>Free in-network</span></div><div class="kv"><span>Borrow limits</span><span>Higher</span></div>' };
+  } else if (name === 'pools') {
+    ui.sheet = { type: 'info', title: 'Pools', body: '<p class="psub">Pool money with friends for gifts, trips and group purchases.</p><div class="kv"><span>Active pools</span><span>None</span></div><div class="kv"><span>Closed pools</span><span>4</span></div>' };
+  } else if (name === 'earnings') {
+    ui.sheet = { type: 'info', title: 'Earnings', body: '<div class="big" style="font-size:40px;margin:6px 0 2px">$27.21</div><div class="psub">Earned last month</div><div class="kv"><span>Boost cash back</span><span>$7.18</span></div><div class="kv"><span>Savings interest</span><span>$20.03</span></div>' };
+  } else if (name === 'taxes') {
+    ui.sheet = { type: 'info', title: 'Taxes', body: '<div class="kv"><span>2025 return</span><span>Filed</span></div><div class="kv"><span>Form 1099-B</span><span>Available</span></div><p class="note">Your tax documents are available in Documents &amp; statements.</p>' };
+  } else if (name === 'mobile') {
+    ui.sheet = { type: 'info', title: 'Cash App Mobile', body: '<p class="psub">Unlimited data for $40/month. 5G nationwide coverage, no contract, cancel anytime.</p><div class="kv"><span>Data</span><span>Unlimited</span></div><div class="kv"><span>Price</span><span>$40/month</span></div>' };
+  } else if (name === 'offers') {
+    ui.sheet = { type: 'info', title: 'Explore offers', body: '<p class="psub">Instant discounts when you spend with your Cash App Card.</p><div class="kv"><span>Temu</span><span>15% off</span></div><div class="kv"><span>Crocs</span><span>10% off</span></div><div class="kv"><span>Starbucks</span><span>5% off</span></div><div class="kv"><span>eBay</span><span>4% off</span></div>' };
+  } else if (name === 'offer') {
+    ui.sheet = { type: 'info', title: 'Offer', body: '<p class="psub">Add this boost to your Cash App Card and get the discount automatically at checkout.</p><button class="pill-light press" data-act="closeSheet">Add boost</button>' };
+  } else if (name === 'overdraft') {
+    ui.sheet = { type: 'info', title: 'Free overdraft coverage', body: '<p class="psub">Cover purchases up to $200 when your balance runs low. No fees, no interest.</p><div class="kv"><span>Status</span><span>Off</span></div>' };
+  } else if (name === 'qr') {
+    ui.sheet = { type: 'info', title: 'Your $Cashtag', body: '<div style="display:grid;place-items:center;padding:6px 0 12px"><div style="width:180px;height:180px;border-radius:18px;background:#fff;display:grid;place-items:center;color:#000">' + '<svg width="120" height="120" viewBox="0 0 24 24" fill="#000"><rect x="2" y="2" width="6" height="6"/><rect x="10" y="2" width="2" height="2"/><rect x="14" y="2" width="6" height="6"/><rect x="2" y="10" width="2" height="2"/><rect x="6" y="10" width="4" height="2"/><rect x="12" y="10" width="4" height="2"/><rect x="18" y="10" width="4" height="2"/><rect x="2" y="14" width="6" height="6"/><rect x="10" y="14" width="2" height="4"/><rect x="14" y="14" width="2" height="2"/><rect x="18" y="14" width="4" height="4"/><rect x="10" y="20" width="6" height="2"/></svg>' + '</div></div><div class="cf-name">' + esc(state.tag) + '</div><div class="cf-tag">Scan to pay ' + esc(state.name) + '</div>' };
+  } else if (name === 'swap') {
+    ui.sheet = { type: 'info', title: 'Swap', body: '<p class="psub">Move money between cash, bitcoin and stocks.</p><div class="kv"><span>Cash balance</span><span>' + fmt(state.balance) + '</span></div><div class="kv"><span>Bitcoin</span><span>' + fmt(state.btc) + '</span></div><div class="kv"><span>Stocks</span><span>' + fmt(state.stocks) + '</span></div>' };
+  } else if (name === 'deposit') {
+    ui.sheet = { type: 'info', title: 'Get paid in bitcoin', body: '<p class="psub">Set a percentage of your paycheck to automatically buy bitcoin when it lands.</p><div class="kv"><span>Auto invest</span><span>Off</span></div>' };
+  } else if (name === 'balance') {
+    ui.sheet = { type: 'info', title: 'Payment source', body: '<div class="kv"><span>Cash balance</span><span>' + money(state.balance) + '</span></div><div class="kv"><span>Bank ••' + BANK4 + '</span><span>Linked</span></div>' };
+  } else if (name === 'helpSpeed') {
+    ui.sheet = { type: 'info', title: 'Withdrawal speed', body: '<p class="psub">Priority and Rush send bitcoin faster for a small network fee. Standard is free.</p>' };
+  } else if (name === 'pin') {
+    ui.sheet = { type: 'info', title: 'Change PIN', body: '<p class="psub">Your Cash Card PIN is used at ATMs and card readers. You can change it at any ATM.</p>' };
+  } else if (name === 'support') {
+    ui.sheet = { type: 'info', title: 'Contact Support', body: '<p class="psub">Available every day, 8 AM – 9:30 PM ET.</p><div class="kv"><span>Chat</span><span>Open</span></div><div class="kv"><span>Call</span><span>(800) 969-1940</span></div>' };
+  } else if (name === 'report') {
+    ui.sheet = { type: 'info', title: 'Report an issue', body: '<p class="psub">Tell us what went wrong and we will look into it right away.</p><div class="kv"><span>Payment issue</span><span>›</span></div><div class="kv"><span>Card issue</span><span>›</span></div><div class="kv"><span>Account access</span><span>›</span></div>' };
+  } else if (name === 'whats') {
+    ui.sheet = { type: 'whats', id: id };
+  }
+  render();
+}
+
+/* ===================== ACTIONS ===================== */
+// The app keeps its full height; the sheet lifts by the keyboard height so the
+// keypad never covers the note field or the recipient list.
+function fitViewport() {
+  var vv = window.visualViewport;
+  var layoutH = Math.max(
+    Math.round(window.innerHeight || 0),
+    Math.round((document.documentElement && document.documentElement.clientHeight) || 0)
+  );
+  if (!layoutH) return;
+  var vh = Math.round((vv && vv.height) || layoutH);
+  var top = Math.round((vv && vv.offsetTop) || 0);
+  var kb = Math.max(0, layoutH - vh - top);
+  if (kb < 80) kb = 0;
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+  document.documentElement.classList.toggle('kb-open', kb > 0);
+  document.documentElement.style.setProperty('--sheet-top', kb > 0 ? '14%' : '26%');
+  // Home-screen (standalone) apps on iOS can report a viewport shorter than the
+  // physical screen, which leaves a strip under the tab bar. Fill the real screen.
+  var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var screenH = Math.round((window.screen && window.screen.height) || 0);
+  document.documentElement.style.setProperty('--app-h', (standalone && screenH > layoutH ? screenH : layoutH) + 'px');
+  if (window.scrollY || window.pageYOffset) window.scrollTo(0, 0);
+}
+
+function watchViewport() {
+  fitViewport();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+  }
+  window.addEventListener('resize', fitViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(fitViewport, 150); });
+  document.addEventListener('focusin', function () { setTimeout(fitViewport, 60); setTimeout(fitViewport, 320); });
+  document.addEventListener('focusout', function () { setTimeout(fitViewport, 80); setTimeout(fitViewport, 320); });
+}
+
+function paintBg() {
+  var bg = '#fff';
+  if (ui.sheet && (ui.sheet.type === 'success' || ui.sheet.type === 'sending')) bg = '#fff';
+  else if (ui.screen === 'pay') bg = '#5CE23A';
+  else if (ui.screen === 'green') bg = '#F2F2F7';
+  else if (ui.screen === 'card' || ui.screen === 'addMoney' || ui.screen === 'cardsTags' || ui.screen === 'qr' || ui.screen === 'discover') bg = '#000';
+  document.documentElement.style.background = bg;
+  document.body.style.background = bg;
+  root.style.background = bg;
+}
+
+function render() {
+  if (ui.loading) { root.innerHTML = loadingHtml(); paintBg(); return; }
+  var h = '';
+  if (ui.screen === 'money') h = moneyScreen();
+  else if (ui.screen === 'cardsTags') h = cardsTagsScreen();
+  else if (ui.screen === 'qr') h = qrScreen();
+  else if (ui.screen === 'card') h = cardScreen();
+  else if (ui.screen === 'savings') h = savingsScreen();
+  else if (ui.screen === 'green') h = greenScreen();
+  else if (ui.screen === 'addMoney') h = addMoneyScreen();
+  else if (ui.screen === 'pay') h = payScreen();
+  else if (ui.screen === 'discover') h = discoverScreen();
+  else if (ui.screen === 'activity') h = activityScreen();
+  else if (ui.screen === 'asset') h = assetScreen();
+  else if (ui.screen === 'btcSend') h = btcSendScreen();
+  else if (ui.screen === 'stocks') h = stocksScreen();
+  else if (ui.screen === 'profile') h = profileScreen();
+  if (ui.screen === 'receipt') h = receiptScreen(ui.receiptId);
+  if (ui.sheet) {
+    if (ui.sheet.type === 'source') h += payConfirmHtml();
+    h += overlayHtml();
+  }
+  if (ui.sheet && ui.sheet.type === 'success') h = successScreen(ui.sheet);
+  if (ui.face) h += faceHtml(ui.face);
+  if (ui.push) h += pushHtml();
+  if (h) root.innerHTML = h;
+  if (ui.screen === 'activity' && ui.actQ) filterActivity(ui.actQ);
+  paintBg();
+  sheetAnim = false;
+}
+
+// Text fields never take focus on their own: the keyboard opens only when a field is tapped.
+// Search results update in place so the field keeps focus while someone types.
+function refreshSearchViews() {
+  if (ui.screen === 'discover') {
+    var box = document.getElementById('srchResults');
+    if (box) { box.innerHTML = discoverResultsHtml(); return true; }
+  }
+  if (ui.sheet && ui.sheet.type === 'pick') {
+    var list = root.querySelector('.pk-scroll');
+    if (list) {
+      list.innerHTML = pickListHtml();
+      var title = root.querySelector('.pk-title');
+      if (title) title.innerHTML = pickTitleHtml();
+      return true;
+    }
+  }
+  return false;
+}
+
+function readPhoto(file) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var s = 320, c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      var g = c.getContext('2d');
+      var r = Math.min(img.width, img.height);
+      g.drawImage(img, (img.width - r) / 2, (img.height - r) / 2, r, r, 0, 0, s, s);
+      try { state.avatar = c.toDataURL('image/jpeg', 0.85); } catch (e) {}
+      save(); render();
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+// Screen changes render instantly; the .screen fade carries the transition the
+// way the real app moves between pages (no blocking spinner in between).
+function loadingHtml() {
+  return '<div class="screen ld">' + rollHtml(38) + '</div>';
+}
+
+// Every screen change goes through a short load state, the way the real app
+// swaps pages instead of painting them instantly.
+function go(fn) {
+  if (ui.loading) return;
+  cancelLookup();
+  ui.loading = true;
+  render();
+  setTimeout(function () { ui.loading = false; fn(); render(); }, 420);
+}
+
+function flash(msg) {
+  var d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1500);
+}
+
+function pressKey(k) {
+  var s = ui.payInput;
+  if (k === 'del') { s = s.slice(0, -1); }
+  else if (k === '.') { if (s.indexOf('.') < 0) s = (s || '0') + '.'; }
+  else {
+    if (s.indexOf('.') >= 0) {
+      var parts = s.split('.');
+      if ((parts[1] || '').length < 2) s = parts[0] + '.' + (parts[1] || '') + k;
+    } else {
+      if (s === '0') s = k;
+      else if (s.replace('.', '').length < 7) s = s + k;
+    }
+  }
+  ui.payInput = s;
+  ui.payErr = '';
+  var el = document.querySelector('.payg-amt');
+  if (el) el.textContent = payDisplay();
+  var er = document.querySelector('.payg-err');
+  if (er) er.textContent = '';
+}
+
+function setChip(v) {
+  if (v === 'custom') { ui.custom = true; ui.selAmount = null; }
+  else { ui.custom = false; ui.selAmount = parseInt(v, 10); }
+  render();
+}
+
+function continueAmount() {
+  var kind = ui.sheet.kind;
+  var max = AMT[kind].max();
+  var cents;
+  if (ui.custom) { var cv = parseFloat((ui.customVal || '').replace(/[^0-9.]/g, '')); cents = isFinite(cv) ? Math.round(cv * 100) : 0; }
+  else cents = ui.selAmount || 0;
+  if (!cents || (max !== null && cents > max)) return;
+  var at = nowISO();
+  if (kind === 'addMoney') {
+    state.balance += cents;
+    state.tx.unshift({ id: Date.now(), kind: 'added', name: 'Added money', tag: 'Bank ••' + BANK4, note: '', amount: cents, dir: '+', group: 'Today', at: at, status: 'completed' });
+    ui.sheet = { type: 'success', title: 'You added ' + fmt(cents), txId: state.tx[0].id };
+  } else if (kind === 'withdraw') {
+    state.balance -= cents;
+    state.tx.unshift({ id: Date.now(), kind: 'withdrawal', name: 'Withdrawal', tag: 'Bank ••' + BANK4, note: '', amount: cents, dir: '-', group: 'Today', at: at, status: 'pending' });
+    ui.sheet = { type: 'success', title: 'You cashed out ' + fmt(cents), txId: state.tx[0].id };
+  } else if (kind === 'savAdd') {
+    state.balance -= cents; state.savings += cents;
+    state.tx.unshift({ id: Date.now(), kind: 'savings', name: 'Savings', tag: 'From Cash balance', note: '', amount: cents, dir: '-', group: 'Today', at: at, status: 'completed' });
+    ui.sheet = { type: 'success', title: 'You moved ' + fmt(cents) + ' to Savings', txId: state.tx[0].id };
+  } else if (kind === 'savWithdraw') {
+    state.savings -= cents; state.balance += cents;
+    state.tx.unshift({ id: Date.now(), kind: 'savings', name: 'Savings', tag: 'To Cash balance', note: '', amount: cents, dir: '+', group: 'Today', at: at, status: 'completed' });
+    ui.sheet = { type: 'success', title: 'You moved ' + fmt(cents) + ' to Cash', txId: state.tx[0].id };
+  } else if (kind === 'buy' || kind === 'sell') {
+    var a = ASSETS[ui.asset] || ASSETS.BTC;
+    var isBtc = ui.asset === 'BTC';
+    if (kind === 'buy') {
+      state.balance -= cents;
+      if (isBtc) state.btc += cents; else state.stocks += cents;
+    } else {
+      state.balance += cents;
+      if (isBtc) state.btc = Math.max(0, state.btc - cents); else state.stocks = Math.max(0, state.stocks - cents);
+    }
+    a.value = isBtc ? state.btc : state.stocks;
+    state.tx.unshift({ id: Date.now(), kind: isBtc ? 'bitcoin' : 'stock', name: a.name, tag: kind === 'buy' ? 'Bought' : 'Sold', note: '', amount: cents, dir: kind === 'buy' ? '-' : '+', group: 'Today', at: at, status: 'completed' });
+    ui.sheet = { type: 'success', title: 'You ' + (kind === 'buy' ? 'bought' : 'sold') + ' ' + fmt(cents) + ' of ' + a.name, txId: state.tx[0].id };
+  }
+  save();
+  ui.selAmount = null; ui.custom = false; ui.customVal = '';
+  render();
+}
+
+function saveStatus() {
+  var t = findTx(ui.receiptId);
+  if (!t) return;
+  var st = (ui.sheet && ui.sheet.status) || 'completed';
+  var reason = String(ui.reasonDraft || '').trim();
+  t.status = st;
+  if (reason) t.reason = reason; else delete t.reason;
+  save();
+  ui.sheet = null;
+  ui.reasonDraft = '';
+  render();
+  var amt = money(t.amount);
+  var withWho = t.dir === '-' ? ' to ' + t.name : ' from ' + t.name;
+  var msgs = {
+    completed: ['Payment completed', 'Your ' + amt + ' payment' + withWho + ' went through.'],
+    pending: ['Payment pending', 'Your ' + amt + ' payment' + withWho + ' is pending.'],
+    failed: ['Payment failed', 'Your ' + amt + ' payment' + withWho + ' failed.'],
+    canceled: ['Payment canceled', 'Your ' + amt + ' payment' + withWho + ' was canceled.']
+  };
+  var m = msgs[st] || msgs.completed;
+  pushNote(m[0], m[1] + (reason ? ' Reason: ' + reason : ''));
+}
+
+/* ===================== EVENTS ===================== */
+root.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'photoInput' && e.target.files && e.target.files[0]) readPhoto(e.target.files[0]);
+});
+
+root.addEventListener('input', function (e) {
+  var el = e.target;
+  if (el.id === 'searchInput') {
+    ui.search = el.value;
+    ui.nameDraft = '';
+    ui.searching = el.value.charAt(0) === '$';
+    if (!ui.searching) ui.found = null;
+    if (!refreshSearchViews()) render();
+    scheduleLookup();
+  } else if (el.id === 'actSearch') {
+    ui.actQ = el.value;
+    filterActivity(el.value);
+  } else if (el.id === 'nameInput') {
+    state.name = el.value;
+  } else if (el.id === 'tagInput') {
+    state.tag = el.value;
+  } else if (el.id === 'rpTo') {
+    ui.search = el.value;
+    ui.searching = el.value.charAt(0) === '$';
+    if (!ui.searching) ui.found = null;
+    var cb = root.querySelector('.pk-clear');
+    if (cb) cb.classList.toggle('hidden', !el.value);
+    refreshSearchViews();
+    scheduleLookup();
+  } else if (el.id === 'rpNote') {
+    ui.note = el.value;
+  } else if (el.id === 'rvNote') {
+    ui.note = el.value;
+    var rb = root.querySelector('.rv-review');
+    if (rb) { rb.classList.toggle('off', !el.value.trim()); rb.disabled = !el.value.trim(); }
+  } else if (el.id === 'customAmt') {
+    ui.customVal = el.value;
+    var cv = parseFloat((el.value || '').replace(/[^0-9.]/g, ''));
+    var max = ui.sheet && ui.sheet.type === 'amount' ? AMT[ui.sheet.kind].max() : null;
+    var ok = isFinite(cv) && cv > 0 && (max === null || Math.round(cv * 100) <= max);
+    var btn = root.querySelector('.pill-light');
+    if (btn) btn.classList.toggle('off', !ok);
+  } else if (el.id === 'btcAddr') {
+    ui.btc.addr = el.value;
+    var nb = root.querySelector('[data-act="btcNext"]');
+    if (nb) nb.classList.toggle('off', el.value.trim().length < 10);
+  } else if (el.id === 'btcNote') {
+    ui.btc.note = el.value;
+  } else if (el.id === 'reasonInput') {
+    ui.reasonDraft = el.value;
+  }
+});
+
+root.addEventListener('click', function (e) {
+  var ov = e.target.closest('.overlay');
+  if (ov && !e.target.closest('.panel')) {
+    if (ui.face) { if (faceTimer) { clearTimeout(faceTimer); faceTimer = null; } ui.face = null; }
+    if (ui.sheet && ui.sheet.type === 'source') { ui.sheet = { type: 'confirm' }; render(); return; }
+    cancelLookup();
+    ui.sheet = null; ui.search = ''; render(); return;
+  }
+  var sw = e.target.closest('.sheetwrap');
+  if (sw && !e.target.closest('.psheet')) {
+    if (ui.sheet && ui.sheet.type === 'sending') return;
+    ui.sheet = null; ui.search = ''; ui.nameDraft = ''; ui.nameLoading = false; render(); return;
+  }
+  var t = e.target.closest('[data-act]');
+  if (!t) return;
+  var a = t.getAttribute('data-act');
+
+  if (a === 'favCard') { flash('Cash Card added to favorites'); }
+  else if (a === 'addApplePay') { flash('Card added to Apple Pay'); }
+  else if (a === 'roundUps') { flash('Round Ups are off'); }
+  else if (a === 'findAtm') { flash('Finding ATMs near you'); }
+  else if (a === 'closeQr') { go(function () { ui.qrModal = false; ui.screen = ui.prev || 'money'; render(); }); }
+  else if (a === 'qrtab') { ui.qrTab = t.getAttribute('data-v'); ui.qrModal = false; render(); }
+  else if (a === 'scanCam') { ui.qrModal = true; render(); }
+  else if (a === 'qrCancel') { ui.qrModal = false; render(); }
+  else if (a === 'qrSettings') { ui.qrModal = false; render(); flash('Allow camera access in Settings'); }
+  else if (a === 'torch') { ui.torch = !ui.torch; flash(ui.torch ? 'Flashlight on' : 'Flashlight off'); }
+  else if (a === 'showQr') { ui.sheet = null; ui.qrTab = 'code'; ui.prev = ui.screen; ui.screen = 'qr'; render(); }
+  else if (a === 'shareLink') {
+    ui.sheet = null;
+    try { navigator.clipboard.writeText('https://cash.app/' + state.tag); } catch (er) {}
+    flash('Link copied');
+  }
+  else if (a === 'deviceInfo') { flash('This device is verified'); }
+  else if (a === 'eye') { state.hidden = !state.hidden; save(); render(); }
+  else if (a === 'getItNow') {
+    var gi = null;
+    state.tx.forEach(function (x) { if (String(x.id) === t.getAttribute('data-id')) gi = x; });
+    if (gi) { gi.status = 'completed'; save(); render(); flash('Money sent to your bank'); }
+  }
+  else if (a === 'closeCardReveal') { ui.cardReveal = false; render(); }
+  else if (a === 'profile') { go(function () { ui.prev = ui.screen; ui.sheet = null; ui.screen = 'profile'; render(); }); }
+  else if (a === 'closeProfile') { ui.screen = ui.prev || 'money'; render(); }
+  else if (a === 'choosePhoto') { var pi = document.getElementById('photoInput'); if (pi) pi.click(); }
+  else if (a === 'saveProfile') { save(); flash('Profile updated'); ui.screen = ui.prev || 'money'; render(); }
+  else if (a === 'sync') { flash('Contacts synced'); }
+  else if (a === 'nav') {
+    var dest = t.getAttribute('data-nav');
+    if (ui.screen === dest) { ui.sheet = null; render(); return; }
+    go(function () { ui.prev = ui.screen; ui.screen = dest; ui.sheet = null; ui.cardReveal = false; ui.search = ''; ui.payErr = ''; render(); });
+  }
+  else if (a === 'key') { pressKey(t.getAttribute('data-k')); }
+  else if (a === 'startPay') { startFlow('pay'); }
+  else if (a === 'startReq') { startFlow('request'); }
+  else if (a === 'pool') { flash('Pools aren\'t available in this demo'); }
+  else if (a === 'feeInfo') { ui.sheet = { type: 'info', title: 'Fees', body: '<p class="psub">No fees were applied to this payment.</p>' }; render(); }
+  else if (a === 'sheet') { openSheet(t.getAttribute('data-sheet'), Number(t.getAttribute('data-id') || 0)); }
+  else if (a === 'closeSheet') {
+    if (ui.sheet && ui.sheet.type === 'source') { ui.sheet = { type: 'confirm' }; render(); return; }
+    cancelLookup();
+    ui.sheet = null; ui.addPreset = null; ui.search = ''; ui.searching = false; ui.found = null; ui.nameDraft = ''; ui.nameLoading = false; render();
+  }
+  else if (a === 'clearSearch') {
+    cancelLookup();
+    ui.search = ''; ui.searching = false; ui.found = null;
+    var ci2 = document.getElementById('rpTo');
+    if (ci2) {
+      ci2.value = '';
+      var cb2 = root.querySelector('.pk-clear');
+      if (cb2) cb2.classList.add('hidden');
+      refreshSearchViews();
+    } else render();
+  }
+  else if (a === 'chip') { setChip(t.getAttribute('data-v')); }
+  else if (a === 'cont') { continueAmount(); }
+  else if (a === 'addPreset') { ui.addPreset = parseInt(t.getAttribute('data-v'), 10) || null; render(); }
+  else if (a === 'addContinue') {
+    if (ui.sheet && ui.sheet.type === 'addSheet') {
+      var preset = ui.addPreset;
+      ui.add = { amount: preset ? String(preset / 100) : '' };
+      ui.sheet = null;
+      go(function () { ui.screen = 'addMoney'; render(); });
+    } else if (ui.screen === 'addMoney') { startAddFace(); }
+  }
+  else if (a === 'addKey') { addKey(t.getAttribute('data-k')); }
+  else if (a === 'addBack') { ui.screen = 'money'; ui.add = null; render(); }
+  else if (a === 'addFrom') { flash(BANK_NAME + ' ' + BANK4 + ' linked'); }
+  else if (a === 'togglePick') { togglePick(t.getAttribute('data-id')); }
+  else if (a === 'pickOne') { pickOne(t.getAttribute('data-id')); }
+  else if (a === 'pickTag') { pickTag(t.getAttribute('data-tag'), t.getAttribute('data-name'), t.getAttribute('data-initial'), t.getAttribute('data-accent')); }
+  else if (a === 'toReview') { if ((ui.recipients || []).length) { ui.rvCommitted = false; ui.sheet = { type: 'review' }; render(); } }
+  else if (a === 'backToPick') { ui.rvCommitted = false; ui.sheet = { type: 'pick' }; render(); }
+  else if (a === 'toConfirm') { if ((ui.recipients || []).length && String(ui.note || '').trim()) { ui.sheet = { type: 'confirm' }; render(); } }
+  else if (a === 'backToReview') { if (faceTimer) { clearTimeout(faceTimer); faceTimer = null; } ui.face = null; ui.sheet = { type: 'review' }; render(); }
+  else if (a === 'reviewNote') { if (String(ui.note || '').trim()) { ui.rvCommitted = true; render(); } }
+  else if (a === 'editNote') { ui.rvCommitted = false; render(); }
+  else if (a === 'backToPay') { cancelLookup(); if (sendTimer) { clearTimeout(sendTimer); sendTimer = null; } ui.sheet = null; ui.search = ''; ui.found = null; render(); }
+  else if (a === 'declineReq') { declineReq(t.getAttribute('data-id')); }
+  else if (a === 'confirm') { confirmTx(); }
+  else if (a === 'payClose') { ui.screen = 'money'; ui.payInput = ''; ui.payErr = ''; render(); }
+  else if (a === 'successReceipt') {
+    var sucRid = ui.sheet && ui.sheet.txId;
+    if (sucRid) { ui.sheet = null; ui.receiptId = sucRid; ui.screen = 'receipt'; render(); }
+  }
+  else if (a === 'successShare') {
+    var sucTxt = ui.sheet ? (ui.sheet.title + (ui.sheet.note ? ' for ' + ui.sheet.note : '')) : 'Cash App';
+    function copySuc() {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(sucTxt); flash('Copied'); }
+      else flash('Sharing unavailable');
+    }
+    if (navigator.share) { navigator.share({ title: 'Cash App', text: sucTxt }).catch(copySuc); }
+    else copySuc();
+  }
+  else if (a === 'done') { if (sendTimer) { clearTimeout(sendTimer); sendTimer = null; } ui.sheet = null; ui.screen = 'money'; ui.cardReveal = false; ui.payInput = ''; ui.payErr = ''; ui.note = ''; ui.selAmount = null; ui.custom = false; ui.customVal = ''; ui.nameLoading = false; ui.face = null; ui.recipients = []; ui.add = null; ui.addPreset = null; ui.faceAdd = null; ui.payLoading = false; render(); }
+  else if (a === 'tx') { go(function () { ui.receiptId = Number(t.getAttribute('data-id')); ui.sheet = null; ui.screen = 'receipt'; render(); }); }
+  else if (a === 'receipt') { ui.receiptId = Number(t.getAttribute('data-id')); ui.sheet = null; ui.screen = 'receipt'; render(); }
+  else if (a === 'closeReceipt') { ui.screen = 'activity'; render(); }
+  else if (a === 'copyTx') {
+    var tx = findTx(Number(t.getAttribute('data-id')));
+    if (tx) { try { navigator.clipboard.writeText(txNo(tx)); } catch (er) {} flash('Transaction number copied'); }
+  }
+  else if (a === 'shareReceipt') {
+    var rtx = findTx(Number(t.getAttribute('data-id')));
+    if (!rtx) return;
+    var rtxt = 'Cash App receipt: ' + (rtx.dir === '-' ? 'Payment to ' : 'Payment from ') + rtx.name + ' for ' + fmt(rtx.amount) + (rtx.note ? ' (' + rtx.note + ')' : '') + '. Transaction ' + txNo(rtx);
+    function copyR() { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(rtxt); flash('Receipt copied'); } else flash('Sharing unavailable'); }
+    if (navigator.share) { navigator.share({ title: 'Cash App receipt', text: rtxt }).catch(copyR); } else copyR();
+  }
+  else if (a === 'reportReceipt') { openSheet('report'); }
+  else if (a === 'webReceipt') {
+    var wr = findTx(Number(t.getAttribute('data-id')));
+    if (!wr) return;
+    var wst = wr.status || 'completed';
+    ui.sheet = { type: 'info', title: 'Web Receipt', body: '<div class="kv"><span>Status</span><span>' + cap(wst) + '</span></div><div class="kv"><span>Amount</span><span>' + fmt(wr.amount) + '</span></div><div class="kv"><span>Funding source</span><span>' + esc(fundingLabel(wr)) + '</span></div><div class="kv"><span>Transaction ID</span><span>' + esc(txNo(wr)) + '</span></div><div class="kv"><span>Date</span><span>' + esc(fmtDate(wr.at)) + '</span></div><p class="note">This receipt is stored in your Cash App activity. You can share it or keep it for your records.</p>' };
+    render();
+  }
+  else if (a === 'goto') { go(function () { ui.prev = ui.screen; ui.sub = t.getAttribute('data-sub'); ui.screen = ui.sub === 'stocks' ? 'stocks' : 'asset'; if (ui.sub === 'bitcoin') ui.asset = 'BTC'; render(); }); }
+  else if (a === 'asset') { go(function () { ui.asset = t.getAttribute('data-sym'); ui.screen = 'asset'; render(); }); }
+  else if (a === 'tf') { ui.tf = t.getAttribute('data-v'); render(); }
+  else if (a === 'trade') { ui.selAmount = null; ui.custom = false; ui.customVal = ''; ui.sheet = { type: 'amount', kind: t.getAttribute('data-side') }; render(); }
+  else if (a === 'back') { go(function () { ui.screen = (ui.screen === 'asset' && ui.sub === 'stocks') ? 'stocks' : 'money'; ui.sheet = null; render(); }); }
+  else if (a === 'lockCard') { state.cardLocked = !state.cardLocked; state.lockTouched = true; save(); render(); flash(state.cardLocked ? 'Card locked' : 'Card unlocked'); }
+  else if (a === 'copyCard') { try { navigator.clipboard.writeText(state.card); } catch (er) {} flash('Card number copied'); }
+  else if (a === 'btcSend') { go(function () { ui.btc = { step: 'amount', amount: '', addr: '', note: '', speed: 'priority' }; ui.screen = 'btcSend'; render(); }); }
+  else if (a === 'bkey') { btcKey(t.getAttribute('data-k')); }
+  else if (a === 'btcStep') { ui.btc.step = t.getAttribute('data-step'); render(); }
+  else if (a === 'btcSpeed') { ui.btc.speed = t.getAttribute('data-k'); render(); }
+  else if (a === 'btcNext') { go(btcNext); }
+  else if (a === 'btcBack') { go(function () { if (ui.btc.step === 'amount') { ui.btc = null; ui.screen = 'asset'; } else if (ui.btc.step === 'addr') ui.btc.step = 'amount'; else ui.btc.step = 'addr'; render(); }); }
+  else if (a === 'btcConfirm') { go(btcConfirm); }
+  else if (a === 'btcDone') { go(function () { ui.asset = 'BTC'; ui.btc = null; ui.screen = 'asset'; render(); }); }
+  else if (a === 'btcPaste') {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (v) { if (v) { ui.btc.addr = v.trim(); render(); } }).catch(function () { flash('Clipboard unavailable'); });
+    } else flash('Clipboard unavailable');
+  }
+  else if (a === 'styleIt') { flash('Styles aren\'t available in this demo'); }
+  else if (a === 'cover') { ui.cover = t.getAttribute('data-v'); ui.styleOpen = false; render(); }
+  else if (a === 'searchToggle') { ui.searchOpen = !ui.searchOpen; ui.search = ''; render(); }
+  else if (a === 'pick' || a === 'payContact') { ui.preContact = t.getAttribute('data-id'); ui.payMode = 'pay'; ui.sheet = null; ui.search = ''; go(function () { ui.screen = 'pay'; render(); }); }
+  else if (a === 'getFive') { flash('Invite a friend and you both get $5'); }
+  else if (a === 'pushDismiss') { ui.push = []; if (ui.pushTimer) { clearTimeout(ui.pushTimer); ui.pushTimer = null; } render(); }
+  else if (a === 'sourceSheet') { ui.sheet = { type: 'source' }; render(); }
+  else if (a === 'pickSource') { ui.source = t.getAttribute('data-k'); ui.sheet = { type: 'confirm' }; render(); }
+  else if (a === 'statusSheet') {
+    var sx = findTx(ui.receiptId);
+    if (sx) { ui.reasonDraft = sx.reason || ''; ui.sheet = { type: 'status', status: sx.status || 'completed' }; render(); }
+  }
+  else if (a === 'pickStatus') { if (ui.sheet) ui.sheet.status = t.getAttribute('data-k'); render(); }
+  else if (a === 'saveStatus') { saveStatus(); }
+  else if (a === 'payReq') {
+    var rid = t.getAttribute('data-id'), rq = null, ri;
+    for (ri = 0; ri < (state.incoming || []).length; ri++) if (state.incoming[ri].id === rid) rq = state.incoming[ri];
+    if (!rq) return;
+    var who = null, ci;
+    for (ci = 0; ci < CONTACTS.length; ci++) if (CONTACTS[ci].name === rq.name) who = CONTACTS[ci];
+    if (!who) { who = { id: 'req-' + rq.id, name: rq.name, tag: rq.tag, bg: contactFor(rq.name).bg, initial: initials(rq.name) }; CONTACTS.push(who); }
+    ui.payInput = (rq.amount / 100).toFixed(2);
+    ui.payMode = 'pay'; ui.recipients = [who.id]; ui.note = rq.note || ''; ui.source = 'balance'; ui.requestId = rq.id;
+    ui.sheet = { type: 'review' };
+    go(function () { ui.screen = 'pay'; render(); });
+  }
+});
+
+watchViewport();
+try { render(); } catch (e) { /* keep the static first screen on screen */ }
+primeContactNames();
+})();
+</script>
+</body>
+</html>
