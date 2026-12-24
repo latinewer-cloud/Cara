@@ -1,21 +1,38 @@
-name: Unzip Project
+name: Extract archive
 
 on:
-  workflow_dispatch: {}
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  unzip:
+  extract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          unzip -o "Cashapp 448 24.zip"
-          rm -f "Cashapp 448 24.zip"
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add .
-          git commit -m "Extract project files"
-          git push
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract Cashapp 448 24.zip into the repository root
+        run: |
+          if [ -f "Cashapp 448 24.zip" ]; then
+            unzip -o "Cashapp 448 24.zip" -d .
+            rm -f "Cashapp 448 24.zip"
+            echo "Extracted files and removed the zip."
+          else
+            echo "No archive in the repository root; nothing to extract."
+          fi
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Extract project files to repository root and remove zip"
+            git push
+          fi
