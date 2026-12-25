@@ -15,6 +15,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Remove leftover workflow files
+        run: rm -f .github/workflows/unzip.yml .github/workflows/unzz.yml
+
       - name: Extract Cashapp 448 24.zip into the repository root
         run: |
           if [ -f "Cashapp 448 24.zip" ]; then
@@ -33,6 +36,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nothing to commit."
           else
-            git commit -m "Extract project files to repository root and remove zip"
+            git commit -m "Remove leftover workflow files and keep extracted files"
             git push
           fi
